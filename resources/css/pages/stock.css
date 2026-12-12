@@ -1,0 +1,190 @@
+/* Stock Page Styles */
+.stock-filters {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.stock-filters-form {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-4;
+}
+
+.stock-stats {
+    @apply grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6;
+}
+
+.stock-stat-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4;
+}
+
+.stock-stat-icon {
+    @apply w-10 h-10 rounded-lg flex items-center justify-center mb-2;
+}
+
+.stock-stat-value {
+    @apply text-2xl font-bold text-slate-900 dark:text-slate-100;
+}
+
+.stock-stat-label {
+    @apply text-sm text-slate-500 dark:text-slate-400 mt-1;
+}
+
+.stock-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.stock-table th.sortable {
+    @apply cursor-pointer select-none;
+}
+
+.stock-status-cell {
+    @apply flex items-center gap-2;
+}
+
+.stock-status-badge {
+    @apply flex-1;
+}
+
+.stock-qty-cell {
+    @apply font-mono tabular-nums;
+}
+
+.stock-qty-critique {
+    @apply text-red-600 dark:text-red-400 font-semibold;
+}
+
+.stock-qty-faible {
+    @apply text-amber-600 dark:text-amber-400 font-semibold;
+}
+
+.stock-qty-normal {
+    @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.stock-qty-surplus {
+    @apply text-sky-600 dark:text-sky-400;
+}
+
+.stock-mouvements {
+    @apply space-y-2;
+}
+
+.stock-mouvement-item {
+    @apply flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50;
+}
+
+.stock-mouvement-info {
+    @apply flex items-center gap-3;
+}
+
+.stock-mouvement-type {
+    @apply w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold;
+}
+
+.stock-mouvement-type.entree {
+    @apply bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400;
+}
+
+.stock-mouvement-type.sortie {
+    @apply bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400;
+}
+
+.stock-mouvement-type.transfert {
+    @apply bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400;
+}
+
+.stock-mouvement-type.inventaire {
+    @apply bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400;
+}
+
+.stock-mouvement-details {
+    @apply flex flex-col;
+}
+
+.stock-mouvement-reference {
+    @apply text-sm font-medium text-slate-900 dark:text-slate-100;
+}
+
+.stock-mouvement-date {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
+.stock-mouvement-qty {
+    @apply font-mono tabular-nums font-medium;
+}
+
+/* Stock Detail Modal */
+.stock-detail-header {
+    @apply flex items-start justify-between gap-4 mb-6;
+}
+
+.stock-detail-product {
+    @apply flex items-center gap-4;
+}
+
+.stock-detail-product-image {
+    @apply w-16 h-16 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400;
+}
+
+.stock-detail-product-name {
+    @apply text-xl font-bold text-slate-900 dark:text-slate-100;
+}
+
+.stock-detail-product-sku {
+    @apply text-sm text-slate-500 dark:text-slate-400;
+}
+
+.stock-detail-boutiques {
+    @apply grid grid-cols-1 md:grid-cols-2 gap-4 mb-6;
+}
+
+.stock-boutique-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4;
+}
+
+.stock-boutique-name {
+    @apply font-medium text-slate-900 dark:text-slate-100 mb-2;
+}
+
+.stock-boutique-qty {
+    @apply text-3xl font-bold text-slate-900 dark:text-slate-100;
+}
+
+.stock-boutique-status {
+    @apply mt-2;
+}
+
+/* Inventaire */
+.inventaire-filters {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.inventaire-progress {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.inventaire-progress-bar {
+    @apply h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden;
+}
+
+.inventaire-progress-fill {
+    @apply h-full bg-primary-600 transition-all duration-300;
+}
+
+.inventaire-progress-text {
+    @apply flex justify-between text-sm text-slate-500 dark:text-slate-400 mt-2;
+}
+
+.inventaire-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.inventaire-input {
+    @apply w-24 px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-800 dark:border-slate-600 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-primary-400 text-center font-mono;
+}
+
+.inventaire-input.changed {
+    @apply bg-primary-50 border-primary-300 dark:bg-primary-900/20 dark:border-primary-700;
+}
+
+.inventaire-actions {
+    @apply flex justify-end gap-3 mt-4;
+}

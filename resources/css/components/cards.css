@@ -1,0 +1,211 @@
+/* Card Components */
+.card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+/* Card utilities for @apply */
+.card-bg {
+    @apply bg-white dark:bg-slate-900;
+}
+.card-rounded {
+    @apply rounded-xl;
+}
+.card-border {
+    @apply border border-slate-200 dark:border-slate-700;
+}
+.card-shadow {
+    @apply shadow-sm;
+}
+
+.card-header {
+    @apply px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between;
+}
+
+.card-title {
+    @apply text-lg font-semibold text-slate-900 dark:text-slate-100;
+}
+
+.card-subtitle {
+    @apply text-sm text-slate-500 dark:text-slate-400 mt-0.5;
+}
+
+.card-body {
+    @apply p-6;
+}
+
+.card-footer {
+    @apply px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 rounded-b-xl flex items-center justify-end gap-3;
+}
+
+.card-hover {
+    @apply transition-shadow duration-200 hover:shadow-md;
+}
+
+.card-clickable {
+    @apply cursor-pointer;
+}
+
+/* Stat Cards */
+.stat-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.stat-card-header {
+    @apply flex items-center justify-between mb-4;
+}
+
+.stat-card-title {
+    @apply text-sm font-medium text-slate-500 dark:text-slate-400;
+}
+
+.stat-card-icon {
+    @apply p-2 rounded-lg;
+}
+
+.stat-card-icon-primary {
+    @apply bg-primary-100 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400;
+}
+
+.stat-card-icon-success {
+    @apply bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400;
+}
+
+.stat-card-icon-warning {
+    @apply bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400;
+}
+
+.stat-card-icon-danger {
+    @apply bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400;
+}
+
+.stat-card-icon-info {
+    @apply bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400;
+}
+
+.stat-card-value {
+    @apply text-3xl font-bold text-slate-900 dark:text-slate-100;
+}
+
+.stat-card-trend {
+    @apply flex items-center gap-1 mt-2 text-sm;
+}
+
+.stat-card-trend-positive {
+    @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.stat-card-trend-negative {
+    @apply text-red-600 dark:text-red-400;
+}
+
+.stat-card-trend-neutral {
+    @apply text-slate-500 dark:text-slate-400;
+}
+
+/* Info Cards */
+.info-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.info-card-grid {
+    @apply grid gap-4;
+}
+
+.info-card-grid-2 {
+    @apply grid-cols-1 md:grid-cols-2;
+}
+
+.info-card-grid-3 {
+    @apply grid-cols-1 md:grid-cols-2 lg:grid-cols-3;
+}
+
+.info-card-grid-4 {
+    @apply grid-cols-1 md:grid-cols-2 lg:grid-cols-4;
+}
+
+.info-card-item {
+    @apply flex flex-col;
+}
+
+.info-card-label {
+    @apply text-sm font-medium text-slate-500 dark:text-slate-400;
+}
+
+.info-card-value {
+    @apply text-lg font-semibold text-slate-900 dark:text-slate-100 mt-1;
+}
+
+/* Action Cards */
+.action-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-shadow duration-200 hover:shadow-md cursor-pointer p-6 text-center;
+}
+
+.action-card-icon {
+    @apply w-12 h-12 mx-auto mb-4 rounded-xl flex items-center justify-center;
+}
+
+.action-card-title {
+    @apply font-medium text-slate-900 dark:text-slate-100;
+}
+
+.action-card-description {
+    @apply text-sm text-slate-500 dark:text-slate-400 mt-1;
+}
+
+/* Profile Card */
+.profile-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden;
+}
+
+.profile-card-header {
+    @apply px-6 py-6 border-b border-slate-200 dark:border-slate-700;
+}
+
+.profile-card-avatar {
+    @apply w-20 h-20 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-2xl font-bold text-slate-600 dark:text-slate-300 mx-auto mb-4;
+}
+
+.profile-card-name {
+    @apply text-xl font-bold text-slate-900 dark:text-slate-100 text-center;
+}
+
+.profile-card-role {
+    @apply text-sm text-slate-500 dark:text-slate-400 text-center mt-1;
+}
+
+.profile-card-body {
+    @apply p-6;
+}
+
+.profile-card-info {
+    @apply space-y-3;
+}
+
+.profile-card-info-item {
+    @apply flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400;
+}
+
+.profile-card-info-label {
+    @apply font-medium text-slate-900 dark:text-slate-100 w-24 flex-shrink-0;
+}
+
+/* Empty State Card */
+.empty-state {
+    @apply text-center py-12 px-4;
+}
+
+.empty-state-icon {
+    @apply w-16 h-16 mx-auto mb-4 text-slate-300 dark:text-slate-600;
+}
+
+.empty-state-title {
+    @apply text-lg font-medium text-slate-900 dark:text-slate-100;
+}
+
+.empty-state-description {
+    @apply text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-sm mx-auto;
+}
+
+.empty-state-action {
+    @apply mt-6;
+}

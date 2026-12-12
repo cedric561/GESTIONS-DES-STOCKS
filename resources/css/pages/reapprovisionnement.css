@@ -1,0 +1,217 @@
+/* Réapprovisionnement Page Styles */
+.reappro-filters {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.reappro-filters-form {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-4;
+}
+
+.reappro-stats {
+    @apply grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6;
+}
+
+.reappro-stat-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4;
+}
+
+.reappro-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.reappro-status-badge {
+    @apply inline-flex items-center px-3 py-1 text-sm font-medium rounded-full;
+}
+
+.reappro-produit-cell {
+    @apply flex items-center gap-3;
+}
+
+.reappro-produit-image {
+    @apply w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400;
+}
+
+.reappro-produit-info {
+    @apply min-w-0;
+}
+
+.reappro-produit-name {
+    @apply font-medium text-slate-900 dark:text-slate-100 truncate;
+}
+
+.reappro-produit-sku {
+    @apply text-sm text-slate-500 dark:text-slate-400 truncate;
+}
+
+.reappro-qty-cell {
+    @apply font-mono tabular-nums;
+}
+
+.reappro-qty-commandee {
+    @apply text-primary-600 dark:text-primary-400;
+}
+
+.reappro-qty-recue {
+    @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.reappro-qty-restante {
+    @apply text-amber-600 dark:text-amber-400 font-semibold;
+}
+
+/* Bon de Commande Detail */
+.bon-commande-header {
+    @apply flex items-start justify-between gap-4 mb-6;
+}
+
+.bon-commande-main {
+    @apply flex-1;
+}
+
+.bon-commande-number {
+    @apply text-2xl font-bold text-slate-900 dark:text-slate-100;
+}
+
+.bon-commande-meta {
+    @apply flex flex-wrap gap-4 mt-2 text-sm text-slate-500 dark:text-slate-400;
+}
+
+.bon-commande-fournisseur {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.bon-commande-fournisseur-name {
+    @apply font-medium text-slate-900 dark:text-slate-100;
+}
+
+.bon-commande-fournisseur-info {
+    @apply text-sm text-slate-500 dark:text-slate-400 mt-1 space-y-0.5;
+}
+
+.bon-commande-items {
+    @apply mb-6;
+}
+
+.bon-commande-totals {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 bg-slate-50 dark:bg-slate-800/50;
+}
+
+.bon-commande-totals-grid {
+    @apply grid grid-cols-2 gap-4;
+}
+
+/* Bon Commande Form */
+.bon-commande-form {
+    @apply space-y-6;
+}
+
+.bon-commande-form-section {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.bon-commande-form-section-title {
+    @apply text-lg font-medium text-slate-900 dark:text-slate-100 mb-4 pb-2 border-b border-slate-200 dark:border-slate-700;
+}
+
+.bon-commande-form-fournisseur {
+    @apply grid gap-4 md:grid-cols-2;
+}
+
+.bon-commande-form-items {
+    @apply space-y-4;
+}
+
+.bon-commande-form-item-row {
+    @apply grid grid-cols-12 gap-3 items-end;
+}
+
+.bon-commande-form-item-produit {
+    @apply col-span-12 md:col-span-4;
+}
+
+.bon-commande-form-item-qte {
+    @apply col-span-12 md:col-span-2;
+}
+
+.bon-commande-form-item-prix {
+    @apply col-span-12 md:col-span-2;
+}
+
+.bon-commande-form-item-total {
+    @apply col-span-12 md:col-span-2;
+}
+
+.bon-commande-form-item-action {
+    @apply col-span-12 md:col-span-2;
+}
+
+/* Réception */
+.reception-filters {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.reception-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.reception-detail {
+    @apply space-y-6;
+}
+
+.reception-detail-header {
+    @apply flex items-start justify-between gap-4;
+}
+
+.reception-detail-bon {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4;
+}
+
+.reception-detail-bon-number {
+    @apply font-medium text-slate-900 dark:text-slate-100;
+}
+
+.reception-detail-bon-meta {
+    @apply text-sm text-slate-500 dark:text-slate-400 mt-1 space-y-0.5;
+}
+
+.reception-detail-items {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden;
+}
+
+.reception-detail-item {
+    @apply border-t border-slate-200 dark:border-slate-700;
+}
+
+.reception-detail-item:first-child {
+    @apply border-t-0;
+}
+
+.reception-detail-item-header {
+    @apply p-4 bg-slate-50 dark:bg-slate-800/50;
+}
+
+.reception-detail-item-produit {
+    @apply font-medium text-slate-900 dark:text-slate-100;
+}
+
+.reception-detail-item-qty {
+    @apply text-sm text-slate-500 dark:text-slate-400;
+}
+
+.reception-detail-item-body {
+    @apply p-4 grid grid-cols-1 md:grid-cols-3 gap-4;
+}
+
+.reception-detail-qty-commandee,
+.reception-detail-qty-recue,
+.reception-detail-qty-restante {
+    @apply text-center;
+}
+
+.reception-detail-qty-label {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
+.reception-detail-qty-value {
+    @apply text-lg font-bold text-slate-900 dark:text-slate-100 mt-1;
+}

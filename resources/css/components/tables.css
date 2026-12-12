@@ -1,0 +1,128 @@
+/* Table Components */
+.table-container {
+    @apply overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700;
+}
+
+.table {
+    @apply w-full text-sm text-left;
+}
+
+.table thead {
+    @apply bg-slate-50 dark:bg-slate-800;
+}
+
+.table th {
+    @apply px-4 py-3 font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-xs;
+}
+
+.table th.sortable {
+    @apply cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-700;
+}
+
+.table th.sortable:hover .sort-icon {
+    @apply opacity-100;
+}
+
+.table .sort-icon {
+    @apply inline-block w-4 h-4 ml-1 opacity-50 transition-opacity;
+}
+
+.table .sort-icon.asc {
+    @apply rotate-180;
+}
+
+.table tbody tr {
+    @apply border-t border-slate-200 dark:border-slate-700 transition-colors;
+}
+
+.table tbody tr:first-child {
+    @apply border-t-0;
+}
+
+.table tbody tr:hover {
+    @apply bg-slate-50 dark:bg-slate-800/50;
+}
+
+.table tbody tr.selected {
+    @apply bg-primary-50 dark:bg-primary-900/20;
+}
+
+.table td {
+    @apply px-4 py-3 text-slate-900 dark:text-slate-100;
+}
+
+.table td.actions {
+    @apply whitespace-nowrap;
+}
+
+.table-striped tbody tr:nth-child(even) {
+    @apply bg-slate-50 dark:bg-slate-800/30;
+}
+
+.table-hover tbody tr:hover {
+    @apply bg-slate-100 dark:bg-slate-700/50;
+}
+
+.table-bordered {
+    @apply border border-slate-200 dark:border-slate-700;
+}
+
+.table-bordered th,
+.table-bordered td {
+    @apply border border-slate-200 dark:border-slate-700;
+}
+
+.table-compact th,
+.table-compact td {
+    @apply px-3 py-2;
+}
+
+.table-responsive {
+    @apply overflow-x-auto;
+}
+
+.table-empty {
+    @apply text-center py-12 text-slate-500 dark:text-slate-400;
+}
+
+.table-loading {
+    @apply relative min-h-[200px];
+}
+
+.table-loading::after {
+    content: '';
+    @apply absolute inset-0 flex items-center justify-center bg-white/80 dark:bg-slate-900/80 z-10;
+}
+
+.table-loading .spinner {
+    @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20;
+}
+
+/* Pagination */
+.pagination {
+    @apply flex items-center justify-center gap-1;
+}
+
+.pagination-link {
+    @apply px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors dark:bg-slate-800 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:border-slate-500;
+}
+
+.pagination-link.active {
+    @apply bg-primary-600 text-white border-primary-600 hover:bg-primary-700;
+}
+
+.pagination-link.disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+}
+
+.pagination-ellipsis {
+    @apply px-2 text-slate-400 dark:text-slate-500;
+}
+
+.pagination-info {
+    @apply text-sm text-slate-600 dark:text-slate-400;
+}
+
+.pagination-per-page select {
+    @apply px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-800 dark:border-slate-600 dark:text-slate-100;
+}

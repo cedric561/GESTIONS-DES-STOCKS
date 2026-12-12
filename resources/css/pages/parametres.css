@@ -1,0 +1,298 @@
+/* Paramètres Page Styles */
+.parametres-tabs {
+    @apply flex flex-col md:flex-row border-b border-slate-200 dark:border-slate-700 mb-6;
+}
+
+.parametres-tab {
+    @apply px-4 py-3 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-b-2 border-transparent -mb-px md:border-b-0 md:border-r-2 md:-mr-px transition-colors flex-1 text-center;
+}
+
+.parametres-tab.active {
+    @apply text-primary-600 dark:text-primary-400 border-primary-600 dark:border-primary-400 bg-primary-50 dark:bg-primary-900/20;
+}
+
+.parametres-content {
+    @apply space-y-6;
+}
+
+.parametres-section {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.parametres-section-title {
+    @apply text-lg font-medium text-slate-900 dark:text-slate-100 mb-4 pb-2 border-b border-slate-200 dark:border-slate-700;
+}
+
+.parametres-section-description {
+    @apply text-sm text-slate-500 dark:text-slate-400 mb-6;
+}
+
+/* Entreprise Form */
+.entreprise-form {
+    @apply space-y-6;
+}
+
+.entreprise-form-section {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.entreprise-form-grid {
+    @apply grid gap-4 md:grid-cols-2;
+}
+
+.entreprise-logo-upload {
+    @apply col-span-1 md:col-span-2;
+}
+
+.entreprise-logo-preview {
+    @apply w-24 h-24 rounded-lg border border-slate-200 dark:border-slate-600 overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center;
+}
+
+.entreprise-logo-preview img {
+    @apply w-full h-full object-cover;
+}
+
+.entreprise-logo-placeholder {
+    @apply text-slate-400 text-center;
+}
+
+/* Boutiques */
+.boutiques-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.boutique-form {
+    @apply space-y-6;
+}
+
+.boutique-form-section {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.boutique-form-grid {
+    @apply grid gap-4 md:grid-cols-2;
+}
+
+.boutique-statut-toggle {
+    @apply flex items-center justify-between;
+}
+
+.boutique-statut-info {
+    @apply flex flex-col;
+}
+
+.boutique-statut-label {
+    @apply font-medium text-slate-900 dark:text-slate-100;
+}
+
+.boutique-statut-description {
+    @apply text-sm text-slate-500 dark:text-slate-400;
+}
+
+/* Utilisateurs */
+.utilisateurs-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.utilisateur-form {
+    @apply space-y-6;
+}
+
+.utilisateur-form-section {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.utilisateur-form-grid {
+    @apply grid gap-4 md:grid-cols-2;
+}
+
+.utilisateur-roles {
+    @apply space-y-2;
+}
+
+.utilisateur-role-item {
+    @apply flex items-center gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors;
+}
+
+.utilisateur-role-checkbox {
+    @apply h-4 w-4 text-primary-600 border-slate-300 rounded focus:ring-2 focus:ring-primary-500;
+}
+
+/* Produits / Categories / Marques / Unites */
+.reference-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.reference-form {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 max-w-2xl;
+}
+
+.reference-form-grid {
+    @apply grid gap-4 md:grid-cols-2;
+}
+
+/* Modes de Paiement */
+.mode-paiement-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.mode-paiement-form {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 max-w-2xl;
+}
+
+.mode-paiement-form-grid {
+    @apply grid gap-4 md:grid-cols-2;
+}
+
+.mode-paiement-icon {
+    @apply w-10 h-10 rounded-lg flex items-center justify-center text-lg;
+}
+
+/* Catégories Dépenses */
+.depense-categorie-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.depense-categorie-form {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 max-w-2xl;
+}
+
+.depense-categorie-form-grid {
+    @apply grid gap-4 md:grid-cols-2;
+}
+
+/* TVA Configuration */
+.tva-config {
+    @apply space-y-4;
+}
+
+.tva-taux-item {
+    @apply flex items-center gap-4 p-4 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/50;
+}
+
+.tva-taux-input {
+    @apply flex-1 max-w-xs;
+}
+
+.tva-taux-label {
+    @apply font-medium text-slate-900 dark:text-slate-100 min-w-[150px];
+}
+
+.tva-taux-defaut {
+    @apply flex items-center gap-2 ml-auto;
+}
+
+/* Devise Configuration */
+.devise-config {
+    @apply space-y-4;
+}
+
+.devise-field {
+    @apply flex items-center gap-4;
+}
+
+.devise-field-label {
+    @apply font-medium text-slate-900 dark:text-slate-100 min-w-[150px];
+}
+
+.devise-field-input {
+    @apply flex-1 max-w-md;
+}
+
+/* Impression Configuration */
+.impression-config {
+    @apply space-y-4;
+}
+
+.impression-field {
+    @apply flex items-center gap-4;
+}
+
+.impression-field-label {
+    @apply font-medium text-slate-900 dark:text-slate-100 min-w-[200px];
+}
+
+.impression-preview {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 mt-6 border-2 border-slate-200 dark:border-slate-700;
+}
+
+.impression-preview-header {
+    @apply flex items-center justify-between mb-4 pb-2 border-b border-slate-200 dark:border-slate-700;
+}
+
+.impression-preview-content {
+    @apply text-sm text-slate-600 dark:text-slate-400 space-y-2;
+}
+
+/* Registre / Audit Logs */
+.registre-filters {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.registre-filters-form {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-4;
+}
+
+.registre-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.registre-action-badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium;
+}
+
+.registre-user-cell {
+    @apply flex items-center gap-2;
+}
+
+.registre-user-avatar {
+    @apply w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-medium text-slate-600 dark:text-slate-300;
+}
+
+.registre-details {
+    @apply text-xs text-slate-500 dark:text-slate-400 max-w-xs truncate;
+}
+
+.registre-detail-modal {
+    @apply max-w-3xl;
+}
+
+.registre-detail-grid {
+    @apply grid grid-cols-2 gap-4;
+}
+
+.registre-detail-field {
+    @apply flex flex-col;
+}
+
+.registre-detail-field-label {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
+.registre-detail-field-value {
+    @apply text-sm font-medium text-slate-900 dark:text-slate-100 mt-0.5;
+}
+
+.registre-detail-changes {
+    @apply mt-4;
+}
+
+.registre-detail-change {
+    @apply p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 mb-2;
+}
+
+.registre-detail-change-field {
+    @apply font-medium text-slate-900 dark:text-slate-100 mb-1;
+}
+
+.registre-detail-change-values {
+    @apply grid grid-cols-2 gap-2 text-sm;
+}
+
+.registre-detail-change-old {
+    @apply text-red-600 dark:text-red-400;
+}
+
+.registre-detail-change-new {
+    @apply text-emerald-600 dark:text-emerald-400;
+}

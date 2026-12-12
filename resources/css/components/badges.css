@@ -1,0 +1,166 @@
+/* Badge Components */
+.badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+}
+
+.badge-sm {
+    @apply px-2 py-0.5 text-[10px];
+}
+
+.badge-md {
+    @apply px-2.5 py-0.5 text-xs;
+}
+
+.badge-lg {
+    @apply px-3 py-1 text-sm;
+}
+
+.badge-dot {
+    @apply relative pl-5;
+}
+
+.badge-dot::before {
+    content: '';
+    @apply absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full;
+}
+
+.badge-primary {
+    @apply bg-primary-100 text-primary-800 dark:bg-primary-900/30 dark:text-primary-300;
+}
+
+.badge-primary.badge-dot::before {
+    @apply bg-primary-500;
+}
+
+.badge-secondary {
+    @apply bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-200;
+}
+
+.badge-secondary.badge-dot::before {
+    @apply bg-slate-500;
+}
+
+.badge-success {
+    @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300;
+}
+
+.badge-success.badge-dot::before {
+    @apply bg-emerald-500;
+}
+
+.badge-warning {
+    @apply bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300;
+}
+
+.badge-warning.badge-dot::before {
+    @apply bg-amber-500;
+}
+
+.badge-danger {
+    @apply bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300;
+}
+
+.badge-danger.badge-dot::before {
+    @apply bg-red-500;
+}
+
+.badge-info {
+    @apply bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300;
+}
+
+.badge-info.badge-dot::before {
+    @apply bg-sky-500;
+}
+
+.badge-outline {
+    @apply border bg-transparent;
+}
+
+.badge-outline.badge-primary {
+    @apply border-primary-300 text-primary-700 dark:border-primary-700 dark:text-primary-300;
+}
+
+.badge-outline.badge-secondary {
+    @apply border-slate-300 text-slate-700 dark:border-slate-600 dark:text-slate-300;
+}
+
+.badge-outline.badge-success {
+    @apply border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-300;
+}
+
+.badge-outline.badge-warning {
+    @apply border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-300;
+}
+
+.badge-outline.badge-danger {
+    @apply border-red-300 text-red-700 dark:border-red-700 dark:text-red-300;
+}
+
+.badge-outline.badge-info {
+    @apply border-sky-300 text-sky-700 dark:border-sky-700 dark:text-sky-300;
+}
+
+/* Status badges specific */
+.badge-status-brouillon {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300;
+}
+
+.badge-status-en_attente {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300;
+}
+
+.badge-status-validee {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300;
+}
+
+.badge-status-annulee {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300;
+}
+
+.badge-status-paye {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300;
+}
+
+.badge-status-partiel {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300;
+}
+
+.badge-status-impaye {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300;
+}
+
+.badge-stock-rupture {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium relative pl-5 bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300;
+}
+
+.badge-stock-rupture::before {
+    content: '';
+    @apply absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-red-500;
+}
+
+.badge-stock-faible {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium relative pl-5 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300;
+}
+
+.badge-stock-faible::before {
+    content: '';
+    @apply absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-amber-500;
+}
+
+.badge-stock-normal {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium relative pl-5 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300;
+}
+
+.badge-stock-normal::before {
+    content: '';
+    @apply absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-emerald-500;
+}
+
+.badge-stock-surplus {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium relative pl-5 bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300;
+}
+
+.badge-stock-surplus::before {
+    content: '';
+    @apply absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-sky-500;
+}

@@ -1,0 +1,135 @@
+/* Dashboard Page Styles */
+.dashboard-stats {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6;
+}
+
+.dashboard-charts {
+    @apply grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6;
+}
+
+.dashboard-recent {
+    @apply grid grid-cols-1 lg:grid-cols-2 gap-4;
+}
+
+.dashboard-chart-container {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 h-[300px];
+}
+
+.dashboard-chart-title {
+    @apply text-lg font-medium text-slate-900 dark:text-slate-100 mb-4;
+}
+
+.dashboard-quick-actions {
+    @apply grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3;
+}
+
+.dashboard-action-btn {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-shadow duration-200 hover:shadow-md cursor-pointer p-4 text-center;
+}
+
+.dashboard-activity-feed {
+    @apply space-y-4;
+}
+
+.dashboard-activity-item {
+    @apply flex items-start gap-3;
+}
+
+.dashboard-activity-icon {
+    @apply w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0;
+}
+
+.dashboard-activity-content {
+    @apply flex-1 min-w-0;
+}
+
+.dashboard-activity-title {
+    @apply text-sm font-medium text-slate-900 dark:text-slate-100;
+}
+
+.dashboard-activity-meta {
+    @apply text-xs text-slate-500 dark:text-slate-400 mt-0.5;
+}
+
+.dashboard-activity-time {
+    @apply text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap;
+}
+
+/* Stock Alert Widget */
+.stock-alerts {
+    @apply space-y-2;
+}
+
+.stock-alert-item {
+    @apply flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50;
+}
+
+.stock-alert-info {
+    @apply flex items-center gap-3;
+}
+
+.stock-alert-icon {
+    @apply w-8 h-8 rounded-lg flex items-center justify-center;
+}
+
+.stock-alert-details {
+    @apply flex flex-col;
+}
+
+.stock-alert-product {
+    @apply text-sm font-medium text-slate-900 dark:text-slate-100;
+}
+
+.stock-alert-qty {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
+.stock-alert-badge {
+    @apply whitespace-nowrap;
+}
+
+/* Sales Summary */
+.sales-summary {
+    @apply grid grid-cols-2 sm:grid-cols-4 gap-4;
+}
+
+.sales-summary-item {
+    @apply text-center p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50;
+}
+
+.sales-summary-value {
+    @apply text-2xl font-bold text-slate-900 dark:text-slate-100;
+}
+
+.sales-summary-label {
+    @apply text-xs text-slate-500 dark:text-slate-400 mt-1;
+}
+
+/* Top Products */
+.top-products {
+    @apply space-y-3;
+}
+
+.top-product-item {
+    @apply flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors;
+}
+
+.top-product-rank {
+    @apply w-8 text-center font-bold text-slate-500 dark:text-slate-400;
+}
+
+.top-product-info {
+    @apply flex-1 min-w-0;
+}
+
+.top-product-name {
+    @apply text-sm font-medium text-slate-900 dark:text-slate-100 truncate;
+}
+
+.top-product-qty {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
+.top-product-revenue {
+    @apply text-sm font-semibold text-slate-900 dark:text-slate-100 text-right whitespace-nowrap;
+}

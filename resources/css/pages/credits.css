@@ -1,0 +1,178 @@
+/* Crédits Page Styles */
+
+/* Crédit Client */
+.credit-client-filters {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.credit-client-filters-form {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-4;
+}
+
+.credit-client-stats {
+    @apply grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6;
+}
+
+.credit-client-stat-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4;
+}
+
+.credit-client-stat-icon {
+    @apply w-10 h-10 rounded-lg flex items-center justify-center mb-2;
+}
+
+.credit-client-stat-value {
+    @apply text-2xl font-bold text-slate-900 dark:text-slate-100;
+}
+
+.credit-client-stat-label {
+    @apply text-sm text-slate-500 dark:text-slate-400 mt-1;
+}
+
+.credit-client-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.credit-client-montant {
+    @apply font-mono tabular-nums;
+}
+
+.credit-client-montant-du {
+    @apply text-red-600 dark:text-red-400 font-semibold;
+}
+
+.credit-client-montant-paye {
+    @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.credit-client-montant-restant {
+    @apply text-amber-600 dark:text-amber-400 font-semibold;
+}
+
+.credit-client-echeance {
+    @apply whitespace-nowrap;
+}
+
+.credit-client-echeance.depassee {
+    @apply text-red-600 dark:text-red-400 font-medium;
+}
+
+.credit-client-echeance.proche {
+    @apply text-amber-600 dark:text-amber-400 font-medium;
+}
+
+/* Paiement Crédit Client */
+.paiement-credit-client-form {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.paiement-credit-client-grid {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-3;
+}
+
+.paiement-credit-client-info {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-4 bg-slate-50 dark:bg-slate-800/50;
+}
+
+.paiement-credit-client-info-grid {
+    @apply grid grid-cols-2 gap-4;
+}
+
+/* Historique Paiements */
+.paiements-historique {
+    @apply space-y-2;
+}
+
+.paiement-historique-item {
+    @apply flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50;
+}
+
+.paiement-historique-info {
+    @apply flex items-center gap-3;
+}
+
+.paiement-historique-mode {
+    @apply w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold;
+}
+
+.paiement-historique-details {
+    @apply flex flex-col;
+}
+
+.paiement-historique-montant {
+    @apply font-bold text-slate-900 dark:text-slate-100;
+}
+
+.paiement-historique-date {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
+.paiement-historique-reference {
+    @apply text-sm text-slate-500 dark:text-slate-400;
+}
+
+/* Crédit Fournisseur */
+.credit-fournisseur-filters {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-6;
+}
+
+.credit-fournisseur-filters-form {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-4;
+}
+
+.credit-fournisseur-stats {
+    @apply grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6;
+}
+
+.credit-fournisseur-stat-card {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4;
+}
+
+.credit-fournisseur-stat-icon {
+    @apply w-10 h-10 rounded-lg flex items-center justify-center mb-2;
+}
+
+.credit-fournisseur-stat-value {
+    @apply text-2xl font-bold text-slate-900 dark:text-slate-100;
+}
+
+.credit-fournisseur-stat-label {
+    @apply text-sm text-slate-500 dark:text-slate-400 mt-1;
+}
+
+.credit-fournisseur-table {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm;
+}
+
+.credit-fournisseur-montant {
+    @apply font-mono tabular-nums;
+}
+
+.credit-fournisseur-montant-du {
+    @apply text-red-600 dark:text-red-400 font-semibold;
+}
+
+.credit-fournisseur-montant-paye {
+    @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.credit-fournisseur-montant-restant {
+    @apply text-amber-600 dark:text-amber-400 font-semibold;
+}
+
+/* Paiement Crédit Fournisseur */
+.paiement-credit-fournisseur-form {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
+}
+
+.paiement-credit-fournisseur-grid {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-3;
+}
+
+.paiement-credit-fournisseur-info {
+    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 mb-4 bg-slate-50 dark:bg-slate-800/50;
+}
+
+.paiement-credit-fournisseur-info-grid {
+    @apply grid grid-cols-2 gap-4;
+}
