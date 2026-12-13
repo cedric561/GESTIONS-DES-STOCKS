@@ -40,68 +40,6 @@ class ParametreController extends Controller
     }
 
     /**
-     * User management.
-     */
-    public function utilisateurs()
-    {
-        $utilisateurs = Utilisateur::query()
-            ->with('boutique')
-            ->latest()
-            ->paginate(15);
-
-        return view('parametres.utilisateurs', compact('utilisateurs'));
-    }
-
-    /**
-     * Show user form.
-     */
-    public function createUtilisateur()
-    {
-        return view('parametres.utilisateurs.create');
-    }
-
-    /**
-     * Store user.
-     */
-    public function storeUtilisateur(Request $request)
-    {
-        return redirect()->route('parametres.utilisateurs')->with('success', 'Utilisateur créé avec succès.');
-    }
-
-    /**
-     * Edit user.
-     */
-    public function editUtilisateur(Utilisateur $utilisateur)
-    {
-        return view('parametres.utilisateurs.edit', compact('utilisateur'));
-    }
-
-    /**
-     * Update user.
-     */
-    public function updateUtilisateur(Request $request, Utilisateur $utilisateur)
-    {
-        return redirect()->route('parametres.utilisateurs')->with('success', 'Utilisateur mis à jour avec succès.');
-    }
-
-    /**
-     * Delete user.
-     */
-    public function destroyUtilisateur(Utilisateur $utilisateur)
-    {
-        $utilisateur->delete();
-        return redirect()->route('parametres.utilisateurs')->with('success', 'Utilisateur supprimé avec succès.');
-    }
-
-    /**
-     * Role & permission management.
-     */
-    public function roles()
-    {
-        return view('parametres.roles');
-    }
-
-    /**
      * Backup & restore.
      */
     public function sauvegarde()

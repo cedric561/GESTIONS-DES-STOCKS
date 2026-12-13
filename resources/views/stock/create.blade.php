@@ -64,6 +64,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/stock-create.js') }}" defer></script>
-@endpush

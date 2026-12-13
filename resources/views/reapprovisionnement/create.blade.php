@@ -114,6 +114,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/reapprovisionnement-create.js') }}" defer></script>
-@endpush

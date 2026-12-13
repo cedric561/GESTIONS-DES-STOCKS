@@ -8,7 +8,7 @@
     <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Détail de la vente</h1>
-            <p class="mt-1 text-sm text-gray-600">Facture n° <span id="vente-numero">--</span></p>
+            <p class="mt-1 text-sm text-gray-600">Facture n° <span id="vente-numero">{{ $vente->numero }}</span></p>
         </div>
         <div class="flex items-center gap-3">
             <a href="{{ route('ventes.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
@@ -119,5 +119,4 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pages/ventes-show.js') }}" defer></script>
 @endpush

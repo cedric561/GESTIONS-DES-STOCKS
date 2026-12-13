@@ -69,6 +69,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/fournisseurs.js') }}" defer></script>
-@endpush

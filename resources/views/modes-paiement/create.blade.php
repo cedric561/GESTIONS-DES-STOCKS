@@ -57,6 +57,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/modes-paiement-create.js') }}" defer></script>
-@endpush

@@ -54,6 +54,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/unites-create.js') }}" defer></script>
-@endpush

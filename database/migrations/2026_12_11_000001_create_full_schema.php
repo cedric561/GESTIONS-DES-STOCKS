@@ -45,7 +45,6 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->foreignId('entreprise_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('boutique_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('role')->default('utilisateur');
             $table->string('telephone')->nullable();
             $table->string('avatar')->nullable();
             $table->timestamp('last_login_at')->nullable();
@@ -81,6 +80,7 @@ return new class extends Migration
             $table->string('code_barre')->nullable();
             $table->string('image')->nullable();
             $table->boolean('actif')->default(true);
+            $table->integer('stock_disponible')->default(0);
             $table->boolean('gerez_stock')->default(true);
             $table->timestamps();
         });
@@ -182,7 +182,7 @@ return new class extends Migration
             $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
             $table->foreignId('client_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('caisse_session_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('numero')->unique();
             $table->date('date_vente');
             $table->string('statut')->default('brouillon'); // brouillon, en_attente, validee, annulee

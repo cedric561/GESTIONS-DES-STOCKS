@@ -72,8 +72,41 @@
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-200" id="produits-tbody">
-                    {{-- Rows loaded via JS --}}
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if($produits->isEmpty())
+                    <tr>
+                        <td class="px-4 py-3 text-center" colspan="10">
+                            <p class="text-sm text-gray-500">Aucun produit trouvé</p>
+                        </td>
+                    </tr>
+                    @else
+                    @foreach($produits as $produit)
+                    <tr>
+                        <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $produit->nom }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->code }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->categorie?->nom ?? '' }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->marque?->nom ?? '' }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-900">{{ number_format($produit->prix_vente, 0, ',', ' ') }} FCFA</td>
+                        <td class="px-4 py-3 text-sm text-gray-900">{{ $produit->stock_actuel ?? 0 }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->seuil_alerte ?? 0 }}</td>
+                        <td class="px-4 py-3 text-sm">
+                            @if($produit->actif)
+                            <span class="text-green-600 font-medium">Actif</span>
+                            @else
+                            <span class="text-red-500 font-medium">Inactif</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <a href="{{ route('produits.show', $produit) }}" class="text-blue-600 underline text-sm hover:underline">Voir</a>
+                            <a href="{{ route('produits.edit', $produit) }}" class="text-indigo-600 underline text-sm hover:underline">Modifier</a>
+                            <form action="{{ route('produits.destroy', $produit) }}" method="POST" class="d-inline">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="text-red-500 underline text-sm hover:underline" onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce produit ?')">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                    @endforeach
+                    @endif
                 </tbody>
             </table>
         </div>
@@ -84,6 +117,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/produits.js') }}" defer></script>
-@endpush

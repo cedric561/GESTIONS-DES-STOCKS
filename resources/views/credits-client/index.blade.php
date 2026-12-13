@@ -107,5 +107,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pages/credits-client.js') }}" defer></script>
+@vite('resources/js/pages/credits.js')
 @endpush

@@ -158,5 +158,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pages/caisse.js') }}" defer></script>
+@vite('resources/js/pages/caisse.js')
 @endpush

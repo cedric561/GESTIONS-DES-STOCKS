@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreFournisseurRequest;
+use App\Http\Requests\UpdateFournisseurRequest;
 use Illuminate\Http\Request;
 use App\Models\Fournisseur;
 
@@ -25,19 +27,22 @@ class FournisseurController extends Controller
     }
 
     /**
+     * Store a newly created supplier.
+     */
+    public function store(StoreFournisseurRequest $request)
+    {
+        $data = $request->validated();
+        Fournisseur::create($data);
+
+        return redirect()->route('fournisseurs.index')->with('success', 'Fournisseur créé avec succès.');
+    }
+
+    /**
      * Show the form for creating a new supplier.
      */
     public function create()
     {
         return view('fournisseurs.create');
-    }
-
-    /**
-     * Store a newly created supplier.
-     */
-    public function store(Request $request)
-    {
-        return redirect()->route('fournisseurs.index')->with('success', 'Fournisseur créé avec succès.');
     }
 
     /**
@@ -60,8 +65,10 @@ class FournisseurController extends Controller
     /**
      * Update the specified supplier.
      */
-    public function update(Request $request, Fournisseur $fournisseur)
+    public function update(UpdateFournisseurRequest $request, Fournisseur $fournisseur)
     {
+        $fournisseur->update($request->validated());
+
         return redirect()->route('fournisseurs.show', $fournisseur)->with('success', 'Fournisseur mis à jour avec succès.');
     }
 

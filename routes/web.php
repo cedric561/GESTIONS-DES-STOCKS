@@ -26,16 +26,6 @@ use App\Http\Controllers\UniteController;
 use App\Http\Controllers\VenteController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Règle à respecter dans chaque groupe : les routes fixes (ex. /export)
-| doivent être déclarées AVANT les routes à paramètre (ex. /{produit}).
-|
-*/
-
 // Redirection de la racine vers le tableau de bord
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -390,17 +380,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/numérotation', [ParametreController::class, 'numerotation'])->name('numerotation');
         Route::put('/numérotation', [ParametreController::class, 'updateNumerotation'])->name('numerotation.update');
 
-        // Utilisateurs et rôles
-        Route::get('/utilisateurs', [ParametreController::class, 'utilisateurs'])->name('utilisateurs');
-        Route::get('/utilisateurs/create', [ParametreController::class, 'createUtilisateur'])->name('utilisateurs.create');
-        Route::post('/utilisateurs', [ParametreController::class, 'storeUtilisateur'])->name('utilisateurs.store');
-        Route::get('/utilisateurs/{user}/edit', [ParametreController::class, 'editUtilisateur'])->name('utilisateurs.edit');
-        Route::put('/utilisateurs/{user}', [ParametreController::class, 'updateUtilisateur'])->name('utilisateurs.update');
-        Route::delete('/utilisateurs/{user}', [ParametreController::class, 'destroyUtilisateur'])->name('utilisateurs.destroy');
-        Route::post('/utilisateurs/{user}/toggle-actif', [ParametreController::class, 'toggleUtilisateurActif'])->name('utilisateurs.toggle-actif');
-        Route::post('/utilisateurs/{user}/reset-password', [ParametreController::class, 'resetPassword'])->name('utilisateurs.reset-password');
-        Route::get('/roles', [ParametreController::class, 'roles'])->name('roles');
-
         // Maintenance
         Route::get('/sauvegarde', [ParametreController::class, 'sauvegarde'])->name('sauvegarde');
         Route::post('/sauvegarde', [ParametreController::class, 'createSauvegarde'])->name('sauvegarde.create');
@@ -412,7 +391,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ============================================
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // ============================================
     // ROUTES AJAX (interactions du frontend)

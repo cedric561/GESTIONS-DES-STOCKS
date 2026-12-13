@@ -99,6 +99,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/clients-create.js') }}" defer></script>
-@endpush

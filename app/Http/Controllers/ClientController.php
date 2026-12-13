@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreClientRequest;
+use App\Http\Requests\UpdateClientRequest;
 use Illuminate\Http\Request;
 use App\Models\Client;
 
@@ -25,19 +27,22 @@ class ClientController extends Controller
     }
 
     /**
+     * Store a newly created client.
+     */
+    public function store(StoreClientRequest $request)
+    {
+        $data = $request->validated();
+        Client::create($data);
+
+        return redirect()->route('clients.index')->with('success', 'Client créé avec succès.');
+    }
+
+    /**
      * Show the form for creating a new client.
      */
     public function create()
     {
         return view('clients.create');
-    }
-
-    /**
-     * Store a newly created client.
-     */
-    public function store(Request $request)
-    {
-        return redirect()->route('clients.index')->with('success', 'Client créé avec succès.');
     }
 
     /**
@@ -60,8 +65,10 @@ class ClientController extends Controller
     /**
      * Update the specified client.
      */
-    public function update(Request $request, Client $client)
+    public function update(UpdateClientRequest $request, Client $client)
     {
+        $client->update($request->validated());
+
         return redirect()->route('clients.show', $client)->with('success', 'Client mis à jour avec succès.');
     }
 

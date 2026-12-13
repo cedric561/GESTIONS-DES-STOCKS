@@ -32,8 +32,7 @@ class ModelsRelationsTest extends TestCase
             'email' => 'test@example.com',
             'password' => bcrypt('password'),
             'boutique_id' => $boutique->id,
-            'entreprise_id' => $entreprise->id,
-            'role' => 'admin'
+            'entreprise_id' => $entreprise->id
         ]);
 
         $categorie = Categorie::create(['boutique_id' => $boutique->id, 'nom' => 'Cat Test']);

@@ -56,8 +56,37 @@
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-200" id="categories-tbody">
-                    {{-- Rows loaded via JS --}}
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @if($categories->isEmpty())
+                    <tr>
+                        <td class="px-4 py-3 text-center" colspan="5">
+                            <p class="text-sm text-gray-500">Aucune catégorie trouvée</p>
+                        </td>
+                    </tr>
+                    @else
+                    @foreach($categories as $categorie)
+                    <tr>
+                        <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $categorie->nom }}</td>
+                        <td class="px-4 py-3 text-xs text-gray-500">{{ $categorie->description ?? '' }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-500">{{ $categorie->produits_count ?? 0 }}</td>
+                        <td class="px-4 py-3 text-sm">
+                            @if($categorie->actif)
+                            <span class="text-green-600 font-medium">Actif</span>
+                            @else
+                            <span class="text-red-500 font-medium">Inactif</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <a href="{{ route('categories.show', $categorie) }}" class="text-blue-600 underline text-sm hover:underline">Voir</a>
+                            <a href="{{ route('categories.edit', $categorie) }}" class="text-indigo-600 underline text-sm hover:underline">Modifier</a>
+                            <form action="{{ route('categories.destroy', $categorie) }}" method="POST" class="d-inline">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="text-red-500 underline text-sm hover:underline" onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette catégorie ?')">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                    @endforeach
+                    @endif
                 </tbody>
             </table>
         </div>
@@ -68,6 +97,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/categories.js') }}" defer></script>
-@endpush

@@ -158,7 +158,7 @@
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($produit->mouvementsStock()->latest()->take(10)->get() as $mouvement)
+                    @forelse($produit->mouvements()->latest()->take(10)->get() as $mouvement)
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3 text-sm text-gray-900">{{ $mouvement->created_at->format('d/m/Y H:i') }}</td>
                         <td class="px-4 py-3 text-sm">

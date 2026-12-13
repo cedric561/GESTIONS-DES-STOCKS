@@ -283,5 +283,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pages/dashboard.js') }}" defer></script>
+@vite('resources/js/pages/dashboard.js')
 @endpush

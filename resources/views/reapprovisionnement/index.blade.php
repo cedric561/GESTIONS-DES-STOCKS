@@ -88,6 +88,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/reapprovisionnement.js') }}" defer></script>
-@endpush

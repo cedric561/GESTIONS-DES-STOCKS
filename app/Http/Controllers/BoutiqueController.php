@@ -75,6 +75,24 @@ class BoutiqueController extends Controller
     }
 
     /**
+     * Activate the specified boutique.
+     */
+    public function activate(Boutique $boutique)
+    {
+        $boutique->update(['statut' => 'actif']);
+        return redirect()->route('boutiques.show', $boutique)->with('success', 'Boutique activée avec succès.');
+    }
+
+    /**
+     * Deactivate the specified boutique.
+     */
+    public function deactivate(Boutique $boutique)
+    {
+        $boutique->update(['statut' => 'inactif']);
+        return redirect()->route('boutiques.show', $boutique)->with('success', 'Boutique désactivée avec succès.');
+    }
+
+    /**
      * Select boutique for session (web).
      */
     public function select(Request $request, Boutique $boutique)

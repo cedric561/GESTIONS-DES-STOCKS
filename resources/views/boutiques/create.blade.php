@@ -85,5 +85,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pages/boutiques-create.js') }}" defer></script>
+@vite('resources/js/pages/boutiques-create.js')
 @endpush

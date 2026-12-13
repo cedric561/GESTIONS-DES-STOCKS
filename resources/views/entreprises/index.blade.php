@@ -68,6 +68,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/entreprises.js') }}" defer></script>
-@endpush

@@ -85,6 +85,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/fournisseurs-edit.js') }}" defer></script>
-@endpush

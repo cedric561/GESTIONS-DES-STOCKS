@@ -79,5 +79,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pages/entreprises-create.js') }}" defer></script>
+@vite('resources/js/pages/entreprises-create.js')
 @endpush

@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreMarqueRequest;
+use App\Http\Requests\UpdateMarqueRequest;
 use App\Models\Marque;
 
 class MarqueController extends Controller
@@ -10,11 +11,13 @@ class MarqueController extends Controller
     /**
      * Display a listing of brands.
      */
-    public function index(Request $request)
+    public function index(\Illuminate\Http\Request $request)
     {
         $marques = Marque::query()
+            ->where('boutique_id', auth()->user()->boutique_id)
             ->withCount('produits')
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%"))
+            ->when($request->statut, fn($q) => $q->where('actif', $request->statut === 'actif'))
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -33,8 +36,10 @@ class MarqueController extends Controller
     /**
      * Store a newly created brand.
      */
-    public function store(Request $request)
+    public function store(StoreMarqueRequest $request)
     {
+        Marque::create($request->validated());
+
         return redirect()->route('marques.index')->with('success', 'Marque créée avec succès.');
     }
 
@@ -58,8 +63,10 @@ class MarqueController extends Controller
     /**
      * Update the specified brand.
      */
-    public function update(Request $request, Marque $marque)
+    public function update(UpdateMarqueRequest $request, Marque $marque)
     {
+        $marque->update($request->validated());
+
         return redirect()->route('marques.show', $marque)->with('success', 'Marque mise à jour avec succès.');
     }
 
@@ -68,7 +75,22 @@ class MarqueController extends Controller
      */
     public function destroy(Marque $marque)
     {
+        if ($marque->produits()->exists()) {
+            return redirect()->route('marques.index')
+                ->with('error', 'Impossible de supprimer : cette marque contient des produits.');
+        }
+
         $marque->delete();
         return redirect()->route('marques.index')->with('success', 'Marque supprimée avec succès.');
+    }
+
+    /**
+     * Toggle active status.
+     */
+    public function toggleActif(Marque $marque)
+    {
+        $marque->update(['actif' => !$marque->actif]);
+
+        return redirect()->back()->with('success', 'Statut mis à jour avec succès.');
     }
 }

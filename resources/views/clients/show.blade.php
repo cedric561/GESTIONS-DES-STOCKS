@@ -35,7 +35,7 @@
                     <dl class="space-y-3">
                         <div>
                             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $client->nom }} {{ $client->prenom }}</dd>
+                            <dd class="mt-1 text-sm text-gray-900">{{ $client->nom }}</dd>
                         </div>
                         <div>
                             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Téléphone</dt>
@@ -45,39 +45,39 @@
                             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Email</dt>
                             <dd class="mt-1 text-sm text-gray-900">{{ $client->email ?? '—' }}</dd>
                         </div>
+                        <div>
+                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Code</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ $client->code }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Type</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ $client->type ?? '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">RC</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ $client->rc_numero ?? '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">NIF</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ $client->nif_numero ?? '—' }}</dd>
+                        </div>
                     </dl>
                 </div>
-                <div>
+                <div class="lg:col-span-2">
                     <h3 class="text-sm font-medium text-gray-900 mb-2">Adresse</h3>
                     <dl class="space-y-3">
                         <div>
                             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Adresse</dt>
                             <dd class="mt-1 text-sm text-gray-900">{{ $client->adresse ?? '—' }}</dd>
                         </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Ville</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $client->ville ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Code postal</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $client->code_postal ?? '—' }}</dd>
-                        </div>
                     </dl>
                 </div>
                 <div>
-                    <h3 class="text-sm font-medium text-gray-900 mb-2">Paramètres commerciaux</h3>
+                    <h3 class="text-sm font-medium text-gray-900 mb-2">Paramètres</h3>
                     <dl class="space-y-3">
                         <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Boutique préférée</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $client->boutiquePreferee->nom ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Plafond crédit</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ number_format($client->plafond_credit, 0, ',', ' ') }} FCFA</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Délai paiement</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $client->delai_paiement }} jours</dd>
+                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Encours max</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ number_format($client->encours_max, 0, ',', ' ') }} FCFA</dd>
                         </div>
                     </dl>
                 </div>
@@ -92,14 +92,6 @@
                                     {{ ucfirst($client->statut) }}
                                 </span>
                             </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Crédit utilisé</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ number_format($client->credits()->where('statut', '!=', 'solde')->sum('montant_restant'), 0, ',', ' ') }} FCFA</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Disponible</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ number_format($client->plafond_credit - $client->credits()->where('statut', '!=', 'solde')->sum('montant_restant'), 0, ',', ' ') }} FCFA</dd>
                         </div>
                     </dl>
                 </div>
@@ -132,12 +124,15 @@
                         <td class="px-4 py-3 text-sm text-gray-900">{{ number_format($credit->montant_restant, 0, ',', ' ') }} FCFA</td>
                         <td class="px-4 py-3 text-sm">
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
-                                {{ match($credit->statut) {
-                                    'en_cours' => 'bg-yellow-100 text-yellow-800',
-                                    'solde' => 'bg-green-100 text-green-800',
-                                    'en_retard' => 'bg-red-100 text-red-800',
-                                    default => 'bg-gray-100 text-gray-800'
-                                }} }}">
+                                @php
+                                    $classes = [
+                                        'en_cours' => 'bg-yellow-100 text-yellow-800',
+                                        'solde' => 'bg-green-100 text-green-800',
+                                        'en_retard' => 'bg-red-100 text-red-800',
+                                    ];
+                                    echo $classes[$credit->statut] ?? 'bg-gray-100 text-gray-800';
+                                @endphp
+                            ">
                                 {{ ucfirst(str_replace('_', ' ', $credit->statut)) }}
                             </span>
                         </td>

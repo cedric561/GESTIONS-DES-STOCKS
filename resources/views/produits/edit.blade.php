@@ -126,6 +126,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/produits-edit.js') }}" defer></script>
-@endpush

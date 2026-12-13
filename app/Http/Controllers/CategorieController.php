@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreCategorieRequest;
+use App\Http\Requests\UpdateCategorieRequest;
 use App\Models\Categorie;
 
 class CategorieController extends Controller
@@ -10,11 +11,13 @@ class CategorieController extends Controller
     /**
      * Display a listing of categories.
      */
-    public function index(Request $request)
+    public function index(\Illuminate\Http\Request $request)
     {
         $categories = Categorie::query()
+            ->where('boutique_id', auth()->user()->boutique_id)
             ->withCount('produits')
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%"))
+            ->when($request->statut, fn($q) => $q->where('actif', $request->statut === 'actif'))
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -33,8 +36,10 @@ class CategorieController extends Controller
     /**
      * Store a newly created category.
      */
-    public function store(Request $request)
+    public function store(StoreCategorieRequest $request)
     {
+        Categorie::create($request->validated());
+
         return redirect()->route('categories.index')->with('success', 'Catégorie créée avec succès.');
     }
 
@@ -58,8 +63,10 @@ class CategorieController extends Controller
     /**
      * Update the specified category.
      */
-    public function update(Request $request, Categorie $categorie)
+    public function update(UpdateCategorieRequest $request, Categorie $categorie)
     {
+        $categorie->update($request->validated());
+
         return redirect()->route('categories.show', $categorie)->with('success', 'Catégorie mise à jour avec succès.');
     }
 
@@ -68,7 +75,36 @@ class CategorieController extends Controller
      */
     public function destroy(Categorie $categorie)
     {
+        if ($categorie->produits()->exists()) {
+            return redirect()->route('categories.index')
+                ->with('error', 'Impossible de supprimer : cette catégorie contient des produits.');
+        }
+
         $categorie->delete();
         return redirect()->route('categories.index')->with('success', 'Catégorie supprimée avec succès.');
+    }
+
+    /**
+     * Toggle active status.
+     */
+    public function toggleActif(Categorie $categorie)
+    {
+        $categorie->update(['actif' => !$categorie->actif]);
+
+        return redirect()->back()->with('success', 'Statut mis à jour avec succès.');
+    }
+
+    /**
+     * Search categories for AJAX autocomplete.
+     */
+    public function search(\Illuminate\Http\Request $request)
+    {
+        $categories = Categorie::where('boutique_id', auth()->user()->boutique_id)
+            ->where('actif', true)
+            ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%"))
+            ->limit(10)
+            ->get(['id', 'nom', 'code']);
+
+        return response()->json($categories);
     }
 }

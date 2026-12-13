@@ -76,6 +76,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/depenses-create.js') }}" defer></script>
-@endpush

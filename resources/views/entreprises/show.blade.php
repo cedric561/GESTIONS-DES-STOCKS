@@ -67,5 +67,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pages/entreprises-show.js') }}" defer></script>
+<script src="@vite('resources/js/pages/entreprises-show.js')" defer></script>
 @endpush

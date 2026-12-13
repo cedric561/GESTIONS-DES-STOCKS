@@ -72,6 +72,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/stock-show.js') }}" defer></script>
-@endpush

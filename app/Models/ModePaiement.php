@@ -24,4 +24,14 @@ class ModePaiement extends Model
     {
         return $this->belongsTo(Boutique::class);
     }
+
+    public function ventes()
+    {
+        return $this->hasMany(Vente::class, 'mode_paiement');
+    }
+
+    public function paiementsFournisseur()
+    {
+        return $this->hasMany(PaiementFournisseur::class, 'mode');
+    }
 }

@@ -84,5 +84,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pages/clients.js') }}" defer></script>
+    @vite('resources/js/pages/clients.js')
 @endpush

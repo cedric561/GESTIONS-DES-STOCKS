@@ -57,6 +57,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/marques-edit.js') }}" defer></script>
-@endpush

@@ -99,6 +99,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/credits-client-relances.js') }}" defer></script>
-@endpush

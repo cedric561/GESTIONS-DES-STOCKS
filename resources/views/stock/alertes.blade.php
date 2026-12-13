@@ -99,6 +99,3 @@
 </div>
 @endsection
 
-@push('scripts')
-<script src="{{ asset('js/pages/stock-alertes.js') }}" defer></script>
-@endpush
