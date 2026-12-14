@@ -1,0 +1,502 @@
+﻿=== CaisseSession
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class CaisseSession extends Model
+{
+    use HasFactory;
+
+    protected $table = 'caisse_sessions';
+
+    protected $fillable = [
+        'caisse_id', 'user_id', 'montant_ouverture', 'montant_fermeture',
+        'ecart', 'date_ouverture', 'date_fermeture', 'statut', 'observations'
+    ];
+
+    protected $casts = [
+        'montant_ouverture' => 'decimal:2',
+        'montant_fermeture' => 'decimal:2',
+        'ecart' => 'decimal:2',
+        'date_ouverture' => 'datetime',
+        'date_fermeture' => 'datetime',
+    ];
+
+    public function caisse()
+    {
+        return $this->belongsTo(Caisse::class);
+    }
+
+    public function utilisateur()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function ventes()
+    {
+        return $this->hasMany(Vente::class);
+    }
+
+    public function paiementsVente()
+    {
+        return $this->hasMany(PaiementVente::class);
+    }
+
+    public function depenses()
+    {
+        return $this->hasMany(Depense::class);
+    }
+}
+=== Vente, PaiementVente, Depense
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Vente extends Model
+{
+    use HasFactory;
+
+    protected $table = 'ventes';
+
+    protected $fillable = [
+        'boutique_id', 'client_id', 'caisse_session_id', 'user_id', 'numero',
+        'date_vente', 'statut', 'total_ht', 'total_tva', 'total_ttc', 'remise',
+        'montant_paye', 'montant_du', 'mode_paiement', 'notes'
+    ];
+
+    protected $casts = [
+        'date_vente' => 'date',
+        'total_ht' => 'decimal:2',
+        'total_tva' => 'decimal:2',
+        'total_ttc' => 'decimal:2',
+        'remise' => 'decimal:2',
+        'montant_paye' => 'decimal:2',
+        'montant_du' => 'decimal:2',
+    ];
+
+    public function boutique()
+    {
+        return $this->belongsTo(Boutique::class);
+    }
+
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function caisseSession()
+    {
+        return $this->belongsTo(CaisseSession::class);
+    }
+
+    public function utilisateur()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function lignes()
+    {
+        return $this->hasMany(VenteLigne::class);
+    }
+
+    public function paiements()
+    {
+        return $this->hasMany(PaiementVente::class);
+    }
+
+    public function credit()
+    {
+        return $this->hasOne(CreditClient::class);
+    }
+
+    public function avoirs()
+    {
+        return $this->hasMany(AvoirVente::class);
+    }
+}
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class PaiementVente extends Model
+{
+    use HasFactory;
+
+    protected $table = 'paiements_vente';
+
+    protected $fillable = [
+        'vente_id', 'caisse_session_id', 'montant', 'mode', 'reference',
+        'date_paiement', 'notes', 'user_id'
+    ];
+
+    protected $casts = [
+        'montant' => 'decimal:2',
+        'date_paiement' => 'date',
+    ];
+
+    public function vente()
+    {
+        return $this->belongsTo(Vente::class);
+    }
+
+    public function caisseSession()
+    {
+        return $this->belongsTo(CaisseSession::class);
+    }
+
+    public function utilisateur()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+}
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Depense extends Model
+{
+    use HasFactory;
+
+    protected $table = 'depenses';
+
+    protected $fillable = [
+        'boutique_id', 'caisse_session_id', 'user_id', 'numero', 'date_depense',
+        'categorie_id', 'categorie', 'libelle', 'montant', 'mode_paiement',
+        'reference', 'statut', 'notes'
+    ];
+
+    protected $casts = [
+        'date_depense' => 'date',
+        'montant' => 'decimal:2',
+    ];
+
+    public function boutique()
+    {
+        return $this->belongsTo(Boutique::class);
+    }
+
+    public function caisseSession()
+    {
+        return $this->belongsTo(CaisseSession::class);
+    }
+
+    public function utilisateur()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function depenseCategorie()
+    {
+        return $this->belongsTo(DepenseCategorie::class, 'categorie_id');
+    }
+}
+=== TABLES ventes et paiements
+        Schema::create('ventes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('client_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('caisse_session_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('numero')->unique();
+            $table->date('date_vente');
+            $table->string('statut')->default('brouillon'); // brouillon, en_attente, validee, annulee
+            $table->decimal('total_ht', 15, 2)->default(0);
+            $table->decimal('total_tva', 15, 2)->default(0);
+            $table->decimal('total_ttc', 15, 2)->default(0);
+            $table->decimal('remise', 15, 2)->default(0);
+            $table->decimal('montant_paye', 15, 2)->default(0);
+            $table->decimal('montant_du', 15, 2)->default(0);
+            $table->string('mode_paiement')->default('especes'); // especes, carte, cheque, virement, mobile, mixte
+            $table->text('notes')->nullable();
+            $table->timestamps();
+        });
+
+        // Vente lignes
+        Schema::create('vente_lignes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('vente_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('produit_id')->constrained()->cascadeOnDelete();
+            $table->decimal('quantite', 15, 3);
+            $table->decimal('prix_unitaire_ht', 15, 2);
+            $table->decimal('tva_taux', 5, 2);
+            $table->decimal('remise', 15, 2)->default(0);
+            $table->decimal('total_ht', 15, 2);
+            $table->decimal('total_tva', 15, 2);
+            $table->decimal('total_ligne', 15, 2);
+            $table->text('notes')->nullable();
+            $table->timestamps();
+        });
+
+        // Paiements vente
+        Schema::create('paiements_vente', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('vente_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('caisse_session_id')->nullable()->constrained()->nullOnDelete();
+            $table->decimal('montant', 15, 2);
+            $table->string('mode'); // especes, carte, cheque, virement, mobile
+            $table->string('reference')->nullable();
+            $table->date('date_paiement');
+            $table->text('notes')->nullable();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->timestamps();
+        });
+
+        // Avoirs vente
+        Schema::create('avoirs_vente', function (Blueprint $table) {
+=== TABLE depenses
+        Schema::create('depenses', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('caisse_session_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->string('numero')->unique();
+            $table->date('date_depense');
+            $table->string('categorie'); // loyer, electricite, transport, marketing, autre
+            $table->string('libelle');
+            $table->decimal('montant', 15, 2);
+            $table->string('mode_paiement')->default('especes');
+            $table->string('reference')->nullable();
+            $table->string('statut')->default('validee'); // brouillon, validee, annulee
+            $table->text('notes')->nullable();
+            $table->timestamps();
+        });
+
+        // Crédits clients
+=== VenteController
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Vente;
+use App\Http\Requests\StoreVenteRequest;
+use App\Http\Requests\UpdateVenteRequest;
+
+class VenteController extends Controller
+{
+    /**
+     * Display a listing of ventes.
+     */
+    public function index(Request $request)
+    {
+        $ventes = Vente::query()
+            ->with(['boutique', 'client', 'utilisateur', 'lignes.produit'])
+            ->when($request->search, fn($q) => $q->where('numero', 'like', "%{$request->search}%"))
+            ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
+            ->when($request->boutique_id, fn($q) => $q->where('boutique_id', $request->boutique_id))
+            ->when($request->date_debut, fn($q) => $q->whereDate('date_vente', '>=', $request->date_debut))
+            ->when($request->date_fin, fn($q) => $q->whereDate('date_vente', '<=', $request->date_fin))
+            ->latest('date_vente')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('ventes.index', compact('ventes'));
+    }
+
+    /**
+     * Show the form for creating a new vente.
+     */
+    public function create()
+    {
+        $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
+        return view('ventes.create', compact('boutiques'));
+    }
+
+    /**
+     * Store a newly created vente.
+     */
+    public function store(StoreVenteRequest $request)
+    {
+        // Traitement complet : validation + création + stock + paiement
+        $data = $request->validated();
+
+        // Récupérer boutique_id et user_id depuis les données validées (formulaire doit les fournir explicitement)
+        // Plus de fallback auth()->user()->boutique_id : le formulaire doit choisir explicitement une boutique
+        $boutiqueId = $data['boutique_id'] ?? $request->input('boutique_id');
+        $userId = $data['user_id'] ?? $request->input('user_id');
+
+        // Récupérer le client
+        $client = \App\Models\Client::where('boutique_id', $boutiqueId)
+            ->find($data['client_id']);
+
+        // Calculer le stock minimum disponible
+        $stockMin = 0;
+        foreach ($data['lignes'] as $ligne) {
+            $produit = \App\Models\Produit::where('boutique_id', $boutiqueId)
+                ->find($ligne['produit_id']);
+            $stockMin += $produit->stock_disponible ?? 0;
+        }
+
+        // Créer la vente avec statut par défaut 'brouillon'
+        $vente = \App\Models\Vente::create([
+            'boutique_id' => $boutiqueId,
+            'client_id' => $data['client_id'],
+            'user_id' => $userId,
+            'date_vente' => $data['date_vente'],
+            'statut' => 'brouillon',
+            'numero' => 'VENTE-' . now()->format('Ymd-His') . '-' . str_pad(mt_rand(1000, 9999), 4, '0', STR_PAD_LEFT),
+            'subtotal' => $data['subtotal'],
+            'total_discount' => $data['total_discount'],
+            'tax_amount' => $data['tax_amount'],
+            'grand_total' => $data['grand_total'],
+        ]);
+
+        // Ajouter les lignes
+        foreach ($data['lignes'] as $ligneData) {
+            $produit = \App\Models\Produit::where('boutique_id', $boutiqueId)
+                ->find($ligneData['produit_id']);
+
+            $qty = (float) $ligneData['quantite'];
+            $prixUnitaire = (float) $ligneData['prix_unitaire_ht'];
+            $remise = isset($ligneData['remise']) ? (float) $ligneData['remise'] : 0;
+            $tvaTaux = isset($ligneData['tva_taux']) ? (float) $ligneData['tva_taux'] : ($produit->tva_taux ?? 18.00);
+
+            // Décrémenter le stock
+            $produit->decrement('stock_disponible', $qty);
+
+            // Calculs TVA
+            $prixApresRemise = $prixUnitaire * (1 - $remise / 100);
+            $totalHt = $qty * $prixApresRemise;
+            $totalTva = $totalHt * ($tvaTaux / 100);
+            $totalLigne = $totalHt + $totalTva;
+
+            // Créer la ligne
+            $vente->lignes()->create([
+                'produit_id' => $produit->id,
+                'quantite' => $qty,
+                'prix_unitaire_ht' => $prixUnitaire,
+                'tva_taux' => $tvaTaux,
+                'remise' => $remise,
+                'total_ht' => $totalHt,
+                'total_tva' => $totalTva,
+                'total_ligne' => $totalLigne,
+            ]);
+        }
+
+        // Enregistrer les paiements
+        if (!empty($data['paiements'])) {
+            foreach ($data['paiements'] as $paiementData) {
+                $vente->paiements()->create([
+                    'mode_paiement_id' => $paiementData['mode_paiement_id'],
+                    'montant' => (float) $paiementData['montant'],
+                ]);
+            }
+        }
+
+        return redirect()->route('ventes.index')->with('success', 'Vente créée avec succès.');
+    }
+
+    /**
+     * Display the specified vente.
+     */
+    public function show(Vente $vente)
+    {
+        $vente->load(['boutique', 'client', 'utilisateur', 'lignes.produit', 'paiements']);
+        return view('ventes.show', compact('vente'));
+    }
+
+    /**
+     * Show the form for editing the specified vente.
+     */
+    public function edit(Vente $vente)
+    {
+        // Only editable if statut is 'brouillon' or 'en_attente'
+        if (!in_array($vente->statut, ['brouillon', 'en_attente'])) {
+            return redirect()->route('ventes.show', $vente)->with('error', 'Cette vente ne peut plus être modifiée.');
+        }
+        return view('ventes.edit', compact('vente'));
+    }
+
+    /**
+     * Update the specified vente.
+     */
+    public function update(Request $request, Vente $vente)
+    {
+        return redirect()->route('ventes.show', $vente)->with('success', 'Vente mise à jour avec succès.');
+    }
+
+    /**
+     * Remove the specified vente.
+     */
+    public function destroy(Vente $vente)
+    {
+        if (!in_array($vente->statut, ['brouillon', 'en_attente'])) {
+            return redirect()->route('ventes.index')->with('error', 'Cette vente ne peut pas être supprimée.');
+        }
+        $vente->delete();
+        return redirect()->route('ventes.index')->with('success', 'Vente supprimée avec succès.');
+    }
+
+    /**
+     * Validate a vente (change statut to validee).
+     */
+    public function valider(Vente $vente)
+    {
+        if ($vente->statut !== 'en_attente') {
+            return redirect()->route('ventes.show', $vente)->with('error', 'Seules les ventes en attente peuvent être validées.');
+        }
+        // TODO: Update stock, create accounting entries, etc.
+        $vente->update(['statut' => 'validee', 'date_validation' => now()]);
+        return redirect()->route('ventes.show', $vente)->with('success', 'Vente validée avec succès.');
+    }
+
+    /**
+     * Cancel a vente.
+     */
+    public function annuler(Vente $vente)
+    {
+        if (!in_array($vente->statut, ['brouillon', 'en_attente'])) {
+            return redirect()->route('ventes.show', $vente)->with('error', 'Cette vente ne peut pas être annulée.');
+        }
+
+        // Restore stock for each line
+        foreach ($vente->lignes as $ligne) {
+            $produit = $ligne->produit;
+            $produit->increment('stock_disponible', $ligne->quantite);
+        }
+
+        $vente->update(['statut' => 'annulee']);
+        return redirect()->route('ventes.index')->with('success', 'Vente annulée avec succès.');
+    }
+
+    /**
+     * Print invoice for vente.
+     */
+    public function imprimer(Vente $vente)
+    {
+        return view('ventes.print', compact('vente'));
+    }
+}
+=== VUES
+mouvements
+create-mouvement.blade.php
+create.blade.php
+edit-mouvement.blade.php
+edit.blade.php
+fermer.blade.php
+index.blade.php
+mouvements.blade.php
+ouvrir.blade.php
+rapport-journalier.blade.php
+show-mouvement.blade.php
+show.blade.php
+mouvements\form.blade.php
+mouvements\index.blade.php
+mouvements\show.blade.php
+cloturer.blade.php
+create.blade.php
+fermer.blade.php
+index.blade.php
+show.blade.php

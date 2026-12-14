@@ -1,3 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Sidebar collapsed state */
+html.sidebar-collapsed #sidebar {
+    width: 5rem; /* w-20 */
+}
+
+html.sidebar-collapsed #main-content {
+    padding-left: 5rem; /* pl-20 */
+}
+
+/* Transition fluide */
+#sidebar,
+#main-content {
+    transition: width 0.3s ease, padding-left 0.3s ease;
+}

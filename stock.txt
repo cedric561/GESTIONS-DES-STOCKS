@@ -1,0 +1,1228 @@
+﻿=== app\Models\Stock.php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Stock extends Model
+{
+    use HasFactory;
+
+    protected $table = 'stocks';
+
+    protected $fillable = [
+        'boutique_id', 'produit_id', 'quantite', 'quantite_reservee', 'prix_moyen_achat'
+    ];
+
+    protected $casts = [
+        'quantite' => 'decimal:3',
+        'quantite_reservee' => 'decimal:3',
+        'prix_moyen_achat' => 'decimal:2',
+    ];
+
+    public function boutique()
+    {
+        return $this->belongsTo(Boutique::class);
+    }
+
+    public function produit()
+    {
+        return $this->belongsTo(Produit::class);
+    }
+}
+=== app\Models\MouvementStock.php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class MouvementStock extends Model
+{
+    use HasFactory;
+
+    protected $table = 'mouvements_stock';
+
+    protected $fillable = [
+        'boutique_id', 'produit_id', 'type', 'reference_type', 'reference_id',
+        'quantite', 'prix_unitaire', 'motif', 'user_id'
+    ];
+
+    protected $casts = [
+        'quantite' => 'decimal:3',
+        'prix_unitaire' => 'decimal:2',
+    ];
+
+    public function boutique()
+    {
+        return $this->belongsTo(Boutique::class);
+    }
+
+    public function produit()
+    {
+        return $this->belongsTo(Produit::class);
+    }
+
+    public function utilisateur()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+}
+=== app\Models\Client.php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Client extends Model
+{
+    use HasFactory;
+
+    protected $table = 'clients';
+
+    protected $fillable = [
+        'boutique_id', 'nom', 'code', 'adresse', 'telephone', 'email',
+        'type', 'rc_numero', 'nif_numero', 'encours_max', 'statut'
+    ];
+
+    protected $casts = [
+        'encours_max' => 'decimal:2',
+        'statut' => 'string',
+    ];
+
+    public function boutique()
+    {
+        return $this->belongsTo(Boutique::class);
+    }
+
+    public function ventes()
+    {
+        return $this->hasMany(Vente::class);
+    }
+
+    public function credits()
+    {
+        return $this->hasMany(CreditClient::class);
+    }
+
+    public function avoirs()
+    {
+        return $this->hasMany(AvoirVente::class);
+    }
+}
+=== app\Http\Controllers\StockController.php
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Models\Stock;
+use App\Models\Transfert;
+use App\Models\Boutique;
+use App\Models\Produit;
+
+class StockController extends Controller
+{
+    /**
+     * Display a listing of stocks.
+     */
+    public function index(Request $request)
+    {
+        $stocks = Stock::query()
+            ->with(['boutique', 'produit.unite', 'produit.categorie', 'produit.marque'])
+            ->when($request->search, fn($q) => $q->whereHas('produit', fn($q2) => $q2->where('nom', 'like', "%{$request->search}%")->orWhere('reference', 'like', "%{$request->search}%")))
+            ->when($request->boutique_id, fn($q) => $q->where('boutique_id', $request->boutique_id))
+            ->when($request->alerte, fn($q) => $q->where('quantite', '<=', \DB::raw('seuil_alerte')))
+            ->when($request->rupture, fn($q) => $q->where('quantite', '<=', 0))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('stock.index', compact('stocks'));
+    }
+
+    /**
+     * Show the form for creating a new stock entry.
+     */
+    public function create()
+    {
+        return view('stock.create');
+    }
+
+    /**
+     * Store a newly created stock entry.
+     */
+    public function store(Request $request)
+    {
+        return redirect()->route('stocks.index')->with('success', 'Stock créé avec succès.');
+    }
+
+    /**
+     * Display the specified stock.
+     */
+    public function show(Stock $stock)
+    {
+        $stock->load(['boutique', 'produit.unite', 'produit.categorie', 'produit.marque', 'mouvements']);
+        return view('stock.show', compact('stock'));
+    }
+
+    /**
+     * Show the form for editing the specified stock.
+     */
+    public function edit(Stock $stock)
+    {
+        return view('stock.edit', compact('stock'));
+    }
+
+    /**
+     * Update the specified stock.
+     */
+    public function update(Request $request, Stock $stock)
+    {
+        return redirect()->route('stock.show', $stock)->with('success', 'Stock mis à jour avec succès.');
+    }
+
+    /**
+     * Remove the specified stock.
+     */
+    public function destroy(Stock $stock)
+    {
+        $stock->delete();
+        return redirect()->route('stock.index')->with('success', 'Stock supprimé avec succès.');
+    }
+
+    /**
+     * Display low stock alerts.
+     */
+    public function alertes(Request $request)
+    {
+        $stocks = Stock::query()
+            ->with(['boutique', 'produit.unite', 'produit.categorie'])
+            ->join('produits', 'stocks.produit_id', '=', 'produits.id')
+            ->whereRaw('stocks.quantite <= produits.seuil_alerte')
+            ->when($request->boutique_id, fn($q) => $q->where('stocks.boutique_id', $request->boutique_id))
+            ->select('stocks.*')
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('stock.alertes', compact('stocks'));
+    }
+
+    /**
+     * Display stock movements.
+     */
+    public function mouvements(Request $request)
+    {
+        // TODO: Implement stock movements view
+        return view('stock.mouvements');
+    }
+
+    /**
+     * Inventory count (inventaire).
+     */
+    public function inventaire(Request $request)
+    {
+        // TODO: Implement inventory count
+        return view('stock.inventaire');
+    }
+
+    /**
+     * Display stock transferts.
+     */
+    public function transferts(Request $request)
+    {
+        $transferts = Transfert::query()
+            ->with(['boutiqueSource', 'boutiqueDestination', 'user', 'lignes.produit'])
+            ->when($request->boutique_id, function ($q) use ($request) {
+                $q->where('boutique_source_id', $request->boutique_id)
+                  ->orWhere('boutique_destination_id', $request->boutique_id);
+            })
+            ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
+            ->when($request->date_debut, fn($q) => $q->whereDate('date_transfert', '>=', $request->date_debut))
+            ->when($request->date_fin, fn($q) => $q->whereDate('date_transfert', '<=', $request->date_fin))
+            ->latest('date_transfert')
+            ->paginate(15)
+            ->withQueryString();
+
+        $boutiques = Boutique::where('statut', 'actif')->get();
+
+        return view('stock.transferts', compact('transferts', 'boutiques'));
+    }
+
+    /**
+     * Receive a stock transfert.
+     */
+    public function recevoirTransfert(Request $request, Transfert $transfert)
+    {
+        if ($transfert->statut !== 'en_attente' && $transfert->statut !== 'expedie') {
+            return redirect()->route('stock.transferts')
+                ->with('error', 'Ce transfert ne peut pas être reçu dans son état actuel.');
+        }
+
+        $validated = $request->validate([
+            'lignes' => 'required|array',
+            'lignes.*.id' => 'required|exists:transfert_lignes,id',
+            'lignes.*.quantite_recue' => 'required|numeric|min:0',
+        ]);
+
+        DB::transaction(function () use ($transfert, $validated) {
+            $allReceived = true;
+            foreach ($validated['lignes'] as $ligneData) {
+                $ligne = $transfert->lignes()->findOrFail($ligneData['id']);
+                $ligne->quantite_recue = $ligneData['quantite_recue'];
+                $ligne->save();
+
+                if ($ligne->quantite_recue < $ligne->quantite) {
+                    $allReceived = false;
+                }
+
+                // Update stock in destination boutique
+                $stock = Stock::firstOrCreate(
+                    [
+                        'boutique_id' => $transfert->boutique_destination_id,
+                        'produit_id' => $ligne->produit_id,
+                    ],
+                    ['quantite' => 0]
+                );
+                $stock->quantite += $ligne->quantite_recue;
+                $stock->save();
+
+                // Create mouvement stock
+                $stock->mouvements()->create([
+                    'type' => 'transfert',
+                    'reference_type' => 'transfert',
+                    'reference_id' => $transfert->id,
+                    'quantite' => $ligne->quantite_recue,
+                    'prix_unitaire' => null,
+                    'motif' => "Réception transfert {$transfert->numero}",
+                    'user_id' => auth()->id(),
+                ]);
+            }
+
+            $transfert->statut = $allReceived ? 'recu' : 'partiellement_recu';
+            $transfert->save();
+        });
+
+        return redirect()->route('stock.transferts')
+            ->with('success', 'Transfert reçu avec succès.');
+    }
+
+    /**
+     * Show the form for creating a new transfert.
+     */
+    public function createTransfert()
+    {
+        $boutiques = Boutique::where('statut', 'actif')->get();
+        $produits = Produit::where('statut', 'actif')->with('unite')->get();
+
+        return view('stock.transferts-create', compact('boutiques', 'produits'));
+    }
+
+    /**
+     * Store a newly created transfert.
+     */
+    public function storeTransfert(Request $request)
+    {
+        $validated = $request->validate([
+            'boutique_source_id' => 'required|exists:boutiques,id',
+            'boutique_destination_id' => 'required|exists:boutiques,id|different:boutique_source_id',
+            'date_transfert' => 'required|date',
+            'notes' => 'nullable|string',
+            'lignes' => 'required|array|min:1',
+            'lignes.*.produit_id' => 'required|exists:produits,id',
+            'lignes.*.quantite' => 'required|numeric|min:0.001',
+            'lignes.*.notes' => 'nullable|string',
+        ]);
+
+        $transfert = Transfert::create([
+            'boutique_source_id' => $validated['boutique_source_id'],
+            'boutique_destination_id' => $validated['boutique_destination_id'],
+            'user_id' => auth()->id(),
+            'date_transfert' => $validated['date_transfert'],
+            'notes' => $validated['notes'],
+            'statut' => 'brouillon',
+            'numero' => 'TRF-' . date('Ymd') . '-' . str_pad(Transfert::count() + 1, 4, '0', STR_PAD_LEFT),
+        ]);
+
+        foreach ($validated['lignes'] as $ligne) {
+            $transfert->lignes()->create($ligne);
+        }
+
+        return redirect()->route('stock.transferts')
+            ->with('success', 'Transfert créé avec succès.');
+    }
+
+    /**
+     * Display the specified transfert.
+     */
+    public function showTransfert(Transfert $transfert)
+    {
+        $transfert->load(['boutiqueSource', 'boutiqueDestination', 'user', 'lignes.produit.unite']);
+
+        return view('stock.transferts-show', compact('transfert'));
+    }
+
+    /**
+     * Show the form for editing the specified transfert.
+     */
+    public function editTransfert(Transfert $transfert)
+    {
+        if ($transfert->statut !== 'brouillon') {
+            return redirect()->route('stock.transferts')
+                ->with('error', 'Seuls les transferts en brouillon peuvent être modifiés.');
+        }
+
+        $boutiques = Boutique::where('statut', 'actif')->get();
+        $produits = Produit::where('statut', 'actif')->with('unite')->get();
+        $transfert->load('lignes.produit');
+
+        return view('stock.transferts-edit', compact('transfert', 'boutiques', 'produits'));
+    }
+
+    /**
+     * Update the specified transfert.
+     */
+    public function updateTransfert(Request $request, Transfert $transfert)
+    {
+        if ($transfert->statut !== 'brouillon') {
+            return redirect()->route('stock.transferts')
+                ->with('error', 'Seuls les transferts en brouillon peuvent être modifiés.');
+        }
+
+        $validated = $request->validate([
+            'boutique_source_id' => 'required|exists:boutiques,id',
+            'boutique_destination_id' => 'required|exists:boutiques,id|different:boutique_source_id',
+            'date_transfert' => 'required|date',
+            'notes' => 'nullable|string',
+            'lignes' => 'required|array|min:1',
+            'lignes.*.produit_id' => 'required|exists:produits,id',
+            'lignes.*.quantite' => 'required|numeric|min:0.001',
+            'lignes.*.notes' => 'nullable|string',
+        ]);
+
+        $transfert->update([
+            'boutique_source_id' => $validated['boutique_source_id'],
+            'boutique_destination_id' => $validated['boutique_destination_id'],
+            'date_transfert' => $validated['date_transfert'],
+            'notes' => $validated['notes'],
+        ]);
+
+        $transfert->lignes()->delete();
+        foreach ($validated['lignes'] as $ligne) {
+            $transfert->lignes()->create($ligne);
+        }
+
+        return redirect()->route('stock.transferts')
+            ->with('success', 'Transfert mis à jour avec succès.');
+    }
+
+    /**
+     * Remove the specified transfert.
+     */
+    public function destroyTransfert(Transfert $transfert)
+    {
+        if ($transfert->statut !== 'brouillon') {
+            return redirect()->route('stock.transferts')
+                ->with('error', 'Seuls les transferts en brouillon peuvent être supprimés.');
+        }
+
+        $transfert->delete();
+
+        return redirect()->route('stock.transferts')
+            ->with('success', 'Transfert supprimé avec succès.');
+    }
+
+    /**
+     * Expedite a transfert.
+     */
+    public function expedierTransfert(Transfert $transfert)
+    {
+        if ($transfert->statut !== 'brouillon') {
+            return redirect()->route('stock.transferts')
+                ->with('error', 'Seuls les transferts en brouillon peuvent être expédiés.');
+        }
+
+        // Check stock availability in source boutique
+        foreach ($transfert->lignes as $ligne) {
+            $stock = Stock::where('boutique_id', $transfert->boutique_source_id)
+                ->where('produit_id', $ligne->produit_id)
+                ->first();
+
+            if (!$stock || $stock->quantite < $ligne->quantite) {
+                return redirect()->route('stock.transferts')
+                    ->with('error', "Stock insuffisant pour {$ligne->produit->nom} dans la boutique source.");
+            }
+        }
+
+        DB::transaction(function () use ($transfert) {
+            // Decrease stock in source boutique
+            foreach ($transfert->lignes as $ligne) {
+                $stock = Stock::where('boutique_id', $transfert->boutique_source_id)
+                    ->where('produit_id', $ligne->produit_id)
+                    ->first();
+
+                $stock->quantite -= $ligne->quantite;
+                $stock->save();
+
+                // Create mouvement stock for source
+                $stock->mouvements()->create([
+                    'type' => 'transfert',
+                    'reference_type' => 'transfert',
+                    'reference_id' => $transfert->id,
+                    'quantite' => -$ligne->quantite,
+                    'prix_unitaire' => null,
+                    'motif' => "Expédition transfert {$transfert->numero}",
+                    'user_id' => auth()->id(),
+                ]);
+            }
+
+            $transfert->statut = 'expedie';
+            $transfert->save();
+        });
+
+        return redirect()->route('stock.transferts')
+            ->with('success', 'Transfert expédié avec succès.');
+    }
+
+    /**
+     * Cancel a transfert.
+     */
+    public function annulerTransfert(Transfert $transfert)
+    {
+        if (!in_array($transfert->statut, ['brouillon', 'en_attente'])) {
+            return redirect()->route('stock.transferts')
+                ->with('error', 'Ce transfert ne peut pas être annulé dans son état actuel.');
+        }
+
+        if ($transfert->statut === 'en_attente') {
+            // If already expedited, restore stock in source boutique
+            DB::transaction(function () use ($transfert) {
+                foreach ($transfert->lignes as $ligne) {
+                    $stock = Stock::where('boutique_id', $transfert->boutique_source_id)
+                        ->where('produit_id', $ligne->produit_id)
+                        ->first();
+
+                    if ($stock) {
+                        $stock->quantite += $ligne->quantite;
+                        $stock->save();
+
+                        $stock->mouvements()->create([
+                            'type' => 'transfert',
+                            'reference_type' => 'transfert',
+                            'reference_id' => $transfert->id,
+                            'quantite' => $ligne->quantite,
+                            'prix_unitaire' => null,
+                            'motif' => "Annulation transfert {$transfert->numero} (restauration stock)",
+                            'user_id' => auth()->id(),
+                        ]);
+                    }
+                }
+
+                $transfert->statut = 'annule';
+                $transfert->save();
+            });
+        } else {
+            $transfert->statut = 'annule';
+            $transfert->save();
+        }
+
+        return redirect()->route('stock.transferts')
+            ->with('success', 'Transfert annulé avec succès.');
+    }
+}
+=== app\Http\Controllers\MouvementStockController.php
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\MouvementStock;
+use App\Models\Stock;
+use App\Models\Boutique;
+
+class MouvementStockController extends Controller
+{
+    /**
+     * Display a listing of stock movements.
+     */
+    public function index(Request $request)
+    {
+        $mouvements = MouvementStock::query()
+            ->with(['stock.boutique', 'stock.produit', 'utilisateur', 'reference'])
+            ->when($request->search, fn($q) => $q->whereHas('stock.produit', fn($q2) => $q2->where('nom', 'like', "%{$request->search}%")))
+            ->when($request->type, fn($q) => $q->where('type', $request->type))
+            ->when($request->boutique_id, fn($q) => $q->whereHas('stock', fn($q2) => $q2->where('boutique_id', $request->boutique_id)))
+            ->when($request->date_debut, fn($q) => $q->whereDate('created_at', '>=', $request->date_debut))
+            ->when($request->date_fin, fn($q) => $q->whereDate('created_at', '<=', $request->date_fin))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('stock.mouvements', compact('mouvements'));
+    }
+
+    /**
+     * Show the form for creating a new stock movement.
+     */
+    public function create()
+    {
+        $boutiques = Boutique::where('statut', 'actif')->get();
+        $stocks = Stock::with('produit', 'boutique')
+            ->whereHas('boutique', fn($q) => $q->where('statut', 'actif'))
+            ->get();
+
+        return view('stock.mouvements-create', compact('boutiques', 'stocks'));
+    }
+
+    /**
+     * Display the specified stock movement.
+     */
+    public function show(MouvementStock $mouvementStock)
+    {
+        $mouvementStock->load(['stock.boutique', 'stock.produit', 'utilisateur', 'reference']);
+        return view('stock.mouvements', compact('mouvementStock'));
+    }
+}
+=== app\Http\Controllers\ProduitController.php
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreProduitRequest;
+use App\Http\Requests\UpdateProduitRequest;
+use App\Models\Produit;
+use App\Models\Categorie;
+use App\Models\Marque;
+use App\Models\Unite;
+
+class ProduitController extends Controller
+{
+    /**
+     * Display a listing of products.
+     */
+    public function index(\Illuminate\Http\Request $request)
+    {
+        $produits = Produit::query()
+            ->where('boutique_id', auth()->user()->boutique_id)
+            ->with(['categorie', 'marque', 'unite', 'stocks.boutique'])
+            ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%")->orWhere('code', 'like', "%{$request->search}%")->orWhere('code_barre', 'like', "%{$request->search}%"))
+            ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
+            ->when($request->marque_id, fn($q) => $q->where('marque_id', $request->marque_id))
+            ->when($request->statut, fn($q) => $q->where('actif', $request->statut === 'actif'))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        $categories = Categorie::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
+        $marques = Marque::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
+
+        return view('produits.index', compact('produits', 'categories', 'marques'));
+    }
+
+    /**
+     * Show the form for creating a new product.
+     */
+    public function create()
+    {
+        $categories = Categorie::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
+        $marques = Marque::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
+        $unites = Unite::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom', 'symbole']);
+
+        return view('produits.create', compact('categories', 'marques', 'unites'));
+    }
+
+    /**
+     * Store a newly created product.
+     */
+    public function store(StoreProduitRequest $request)
+    {
+        $data = $request->validated();
+
+        // Handle image upload
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('produits', 'public');
+        }
+
+        Produit::create($data);
+
+        return redirect()->route('produits.index')->with('success', 'Produit créé avec succès.');
+    }
+
+    /**
+     * Display the specified product.
+     */
+    public function show(Produit $produit)
+    {
+        $produit->load(['categorie', 'marque', 'unite', 'stocks.boutique', 'lignesVente', 'lignesCommande']);
+        return view('produits.show', compact('produit'));
+    }
+
+    /**
+     * Show the form for editing the specified product.
+     */
+    public function edit(Produit $produit)
+    {
+        $categories = Categorie::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
+        $marques = Marque::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
+        $unites = Unite::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom', 'symbole']);
+
+        return view('produits.edit', compact('produit', 'categories', 'marques', 'unites'));
+    }
+
+    /**
+     * Update the specified product.
+     */
+    public function update(UpdateProduitRequest $request, Produit $produit)
+    {
+        $data = $request->validated();
+
+        // Handle image upload
+        if ($request->hasFile('image')) {
+            // Delete old image if exists
+            if ($produit->image && \Storage::disk('public')->exists($produit->image)) {
+                \Storage::disk('public')->delete($produit->image);
+            }
+            $data['image'] = $request->file('image')->store('produits', 'public');
+        }
+
+        $produit->update($data);
+
+        return redirect()->route('produits.show', $produit)->with('success', 'Produit mis à jour avec succès.');
+    }
+
+    /**
+     * Remove the specified product.
+     */
+    public function destroy(Produit $produit)
+    {
+        if ($produit->lignesVente()->exists() || $produit->lignesCommande()->exists() || $produit->mouvements()->exists()) {
+            return redirect()->route('produits.index')
+                ->with('error', 'Impossible de supprimer : ce produit a des transactions associées.');
+        }
+
+        // Delete image if exists
+        if ($produit->image && \Storage::disk('public')->exists($produit->image)) {
+            \Storage::disk('public')->delete($produit->image);
+        }
+
+        $produit->delete();
+        return redirect()->route('produits.index')->with('success', 'Produit supprimé avec succès.');
+    }
+
+    /**
+     * Toggle active status.
+     */
+    public function toggleActif(Produit $produit)
+    {
+        $produit->update(['actif' => !$produit->actif]);
+
+        return redirect()->back()->with('success', 'Statut mis à jour avec succès.');
+    }
+
+    /**
+     * Show stock details for a product.
+     */
+    public function stock(Produit $produit)
+    {
+        $produit->load('stocks.boutique');
+        return view('produits.stock', compact('produit'));
+    }
+
+    /**
+     * Show movement history for a product.
+     */
+    public function mouvements(Produit $produit)
+    {
+        $mouvements = $produit->mouvements()
+            ->with(['boutique', 'user'])
+            ->latest()
+            ->paginate(20);
+
+        return view('produits.mouvements', compact('produit', 'mouvements'));
+    }
+
+    /**
+     * Search products for AJAX autocomplete.
+     */
+    public function search(\Illuminate\Http\Request $request)
+    {
+        $produits = Produit::where('boutique_id', auth()->user()->boutique_id)
+            ->where('actif', true)
+            ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%")->orWhere('code', 'like', "%{$request->q}%")->orWhere('code_barre', 'like', "%{$request->q}%"))
+            ->with(['categorie', 'marque', 'unite'])
+            ->limit(10)
+            ->get(['id', 'nom', 'code', 'code_barre', 'prix_vente', 'prix_vente_ttc', 'unite', 'tva_taux', 'categorie_id', 'marque_id']);
+
+        return response()->json($produits);
+    }
+}
+=== resources\views\layouts\app.blade.php
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>{{ config('app.name', 'StockSaaS') }}</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap" rel="stylesheet" />
+
+    <!-- Scripts -->
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="font-sans antialiased bg-slate-50 text-slate-900">
+
+    <div class="flex h-screen overflow-hidden">
+
+        {{-- Sidebar --}}
+        @include('layouts.partials.sidebar')
+
+        {{-- Contenu principal --}}
+        <div id="main-content" class="flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out lg:pl-72">
+
+            {{-- Topbar --}}
+            @include('layouts.partials.topbar')
+
+            {{-- Flash --}}
+            @include('layouts.partials.flash')
+
+            {{-- Page Content --}}
+            <main class="flex-1 overflow-y-auto">
+                <div class="p-4 sm:p-6 lg:p-8">
+                    @yield('content')
+                </div>
+            </main>
+        </div>
+    </div>
+
+    @stack('scripts')
+</body>
+</html>
+=== resources\js\app.js
+/**
+ * Main Application Entry Point
+ * Initializes all vanilla JavaScript components
+ */
+
+import './components/sidebar';
+import './components/topbar';
+import './components/modal';
+import './components/dropdown';
+import './components/table';
+import './components/form';
+import './components/toast';
+import './components/confirm';
+
+// Initialize components when DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    // Initialize all components
+    if (window.Sidebar) window.Sidebar.init();
+    if (window.Topbar) window.Topbar.init();
+    if (window.Modal) window.Modal.init();
+    if (window.Dropdown) window.Dropdown.init();
+    if (window.Table) window.Table.init();
+    if (window.Form) window.Form.init();
+    if (window.Toast) window.Toast.init();
+    if (window.Confirm) window.Confirm.init();
+
+    // Dispatch event for page-specific initialization
+    document.dispatchEvent(new CustomEvent('app:ready'));
+});
+
+// Make components globally available
+window.Sidebar = window.Sidebar || {};
+window.Topbar = window.Topbar || {};
+window.Modal = window.Modal || {};
+window.Dropdown = window.Dropdown || {};
+window.Table = window.Table || {};
+window.Form = window.Form || {};
+window.Toast = window.Toast || {};
+window.Confirm = window.Confirm || {};
+
+export {};
+=== database\factories\ProduitFactory.php
+<?php
+
+namespace Database\Factories;
+
+use App\Models\Boutique;
+use App\Models\Produit;
+use App\Models\Categorie;
+use App\Models\Unite;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+class ProduitFactory extends Factory
+{
+    protected $model = Produit::class;
+
+    public function definition(): array
+    {
+        return [
+            'boutique_id' => Boutique::factory(),
+            'categorie_id' => null,
+            'marque_id' => null,
+            'code' => strtoupper(fake()->unique()->numerify('PRD-######')),
+            'nom' => fake()->words(3, true),
+            'description' => fake()->sentence(),
+            'unite' => 'pcs',
+            'prix_achat' => fake()->randomFloat(2, 100, 10000),
+            'prix_vente' => fake()->randomFloat(2, 200, 20000),
+            'prix_vente_ttc' => fake()->randomFloat(2, 200, 25000),
+            'tva_taux' => 18.00,
+            'seuil_alerte' => 5,
+            'stock_max' => fake()->optional()->numberBetween(10, 1000),
+            'code_barre' => fake()->optional()->ean13(),
+            'image' => null,
+            'actif' => true,
+            'gerez_stock' => true,
+        ];
+    }
+
+    /**
+     * Indicate that the product belongs to a specific boutique.
+     */
+    public function forBoutique(Boutique $boutique): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'boutique_id' => $boutique->id,
+        ]);
+    }
+}
+=== database\factories\VenteFactory.php
+<?php
+
+namespace Database\Factories;
+
+use App\Models\Vente;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<Vente>
+ */
+class VenteFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'boutique_id' => null,
+            'client_id' => null,
+            'user_id' => null,
+            'date_vente' => now(),
+            'statut' => 'brouillon',
+            'numero' => 'VENTE-' . now()->format('Ymd-His') . '-' . str_pad(mt_rand(1000, 9999), 4, '0', STR_PAD_LEFT),
+        ];
+    }
+
+    public function withUser($userId): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'user_id' => $userId,
+        ]);
+    }
+}
+=== MIGRATION
+            $table->boolean('actif')->default(true);
+        });
+
+        // Familles produits
+        Schema::create('familles', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->string('nom');
+            $table->text('description')->nullable();
+            $table->string('code')->nullable();
+            $table->boolean('actif')->default(true);
+            $table->timestamps();
+        });
+
+        // Produits
+        Schema::create('produits', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('famille_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('code')->unique();
+            $table->string('nom');
+            $table->text('description')->nullable();
+            $table->string('unite')->default('pcs');
+            $table->decimal('prix_achat', 15, 2)->default(0);
+            $table->decimal('prix_vente', 15, 2)->default(0);
+            $table->decimal('prix_vente_ttc', 15, 2)->default(0);
+            $table->decimal('tva_taux', 5, 2)->default(18.00);
+            $table->integer('seuil_alerte')->default(5);
+            $table->integer('stock_max')->nullable();
+            $table->string('code_barre')->nullable();
+            $table->string('image')->nullable();
+            $table->boolean('actif')->default(true);
+            $table->integer('stock_disponible')->default(0);
+            $table->boolean('gerez_stock')->default(true);
+            $table->timestamps();
+        });
+
+        // Stocks
+        Schema::create('stocks', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('produit_id')->constrained()->cascadeOnDelete();
+            $table->decimal('quantite', 15, 3)->default(0);
+            $table->decimal('quantite_reservee', 15, 3)->default(0);
+            $table->decimal('prix_moyen_achat', 15, 2)->default(0);
+            $table->timestamps();
+            $table->unique(['boutique_id', 'produit_id']);
+        });
+
+        // Mouvements stock
+        Schema::create('mouvements_stock', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('produit_id')->constrained()->cascadeOnDelete();
+            $table->string('type'); // entree, sortie, transfert, ajustement, inventaire
+            $table->string('reference_type')->nullable(); // vente, achat, bon_commande, etc.
+            $table->unsignedBigInteger('reference_id')->nullable();
+            $table->decimal('quantite', 15, 3);
+            $table->decimal('prix_unitaire', 15, 2)->nullable();
+            $table->text('motif')->nullable();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->timestamps();
+        });
+
+        // Fournisseurs
+        Schema::create('fournisseurs', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->string('nom');
+            $table->string('code')->nullable();
+            $table->text('adresse')->nullable();
+            $table->string('telephone')->nullable();
+            $table->string('email')->nullable();
+            $table->string('contact_nom')->nullable();
+            $table->string('rc_numero')->nullable();
+            $table->string('nif_numero')->nullable();
+            $table->string('rib')->nullable();
+            $table->string('banque')->nullable();
+            $table->decimal('encours_max', 15, 2)->default(0);
+            $table->string('statut')->default('actif');
+            $table->timestamps();
+        });
+
+        // Clients
+        Schema::create('clients', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->string('nom');
+            $table->string('code')->nullable();
+            $table->text('adresse')->nullable();
+            $table->string('telephone')->nullable();
+            $table->string('email')->nullable();
+            $table->string('type')->default('particulier'); // particulier, entreprise
+            $table->string('rc_numero')->nullable();
+            $table->string('nif_numero')->nullable();
+            $table->decimal('encours_max', 15, 2)->default(0);
+            $table->string('statut')->default('actif');
+            $table->timestamps();
+        });
+
+        // Caisses
+        Schema::create('caisses', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->string('nom');
+            $table->string('code')->nullable();
+            $table->string('type')->default('principale'); // principale, secondaire, mobile
+            $table->decimal('solde_initial', 15, 2)->default(0);
+            $table->string('devise')->default('XOF');
+            $table->boolean('actif')->default(true);
+            $table->timestamps();
+        });
+
+        // Caisse sessions
+        Schema::create('caisse_sessions', function (Blueprint $table) {
+=== BASE produits
+
+  laravel.produits .......................................................................................  
+  Columns ............................................................................................. 20  
+  Size .......................................................................................... 80.00 KB  
+  Engine .......................................................................................... InnoDB  
+  Collation ........................................................................... utf8mb4_unicode_ci  
+
+  Column ............................................................................................ Type  
+  id bigint, autoincrement ........................................................... bigint(20) unsigned  
+  boutique_id bigint ................................................................. bigint(20) unsigned  
+  categorie_id bigint, nullable ................................................. NULL bigint(20) unsigned  
+  marque_id bigint, nullable .................................................... NULL bigint(20) unsigned  
+  code varchar, utf8mb4_unicode_ci .......................................................... varchar(255)  
+  nom varchar, utf8mb4_unicode_ci ........................................................... varchar(255)  
+  description text, nullable, utf8mb4_unicode_ci ............................................... NULL text  
+  unite varchar, utf8mb4_unicode_ci ................................................... 'pcs' varchar(255)  
+  prix_achat decimal .................................................................. 0.00 decimal(15,2)  
+  prix_vente decimal .................................................................. 0.00 decimal(15,2)  
+  prix_vente_ttc decimal .............................................................. 0.00 decimal(15,2)  
+  tva_taux decimal .................................................................... 18.00 decimal(5,2)  
+  seuil_alerte int ............................................................................. 5 int(11)  
+  stock_max int, nullable ................................................................... NULL int(11)  
+  code_barre varchar, nullable, utf8mb4_unicode_ci ..................................... NULL varchar(255)  
+  image varchar, nullable, utf8mb4_unicode_ci .......................................... NULL varchar(255)  
+  actif tinyint ............................................................................. 1 tinyint(1)  
+  gerez_stock tinyint ....................................................................... 1 tinyint(1)  
+  created_at timestamp, nullable .......................................................... NULL timestamp  
+  updated_at timestamp, nullable .......................................................... NULL timestamp  
+
+  Index ..................................................................................................  
+  primary id .............................................................................. btree, primary  
+  produits_boutique_id_foreign boutique_id ......................................................... btree  
+  produits_categorie_id_foreign categorie_id ....................................................... btree  
+  produits_code_unique code ................................................................ btree, unique  
+  produits_marque_id_foreign marque_id ............................................................. btree  
+
+  Foreign Key ...................................................................... On Update / On Delete  
+  produits_boutique_id_foreign boutique_id references id on boutiques ................. restrict / cascade  
+  produits_categorie_id_foreign categorie_id references id on categories ............. restrict / set null  
+  produits_marque_id_foreign marque_id references id on marques ...................... restrict / set null  
+
+=== BASE stocks
+
+  laravel.stocks .........................................................................................  
+  Columns .............................................................................................. 8  
+  Size .......................................................................................... 48.00 KB  
+  Engine .......................................................................................... InnoDB  
+  Collation ........................................................................... utf8mb4_unicode_ci  
+
+  Column ............................................................................................ Type  
+  id bigint, autoincrement ........................................................... bigint(20) unsigned  
+  boutique_id bigint ................................................................. bigint(20) unsigned  
+  produit_id bigint .................................................................. bigint(20) unsigned  
+  quantite decimal ................................................................... 0.000 decimal(15,3)  
+  quantite_reservee decimal .......................................................... 0.000 decimal(15,3)  
+  prix_moyen_achat decimal ............................................................ 0.00 decimal(15,2)  
+  created_at timestamp, nullable .......................................................... NULL timestamp  
+  updated_at timestamp, nullable .......................................................... NULL timestamp  
+
+  Index ..................................................................................................  
+  primary id .............................................................................. btree, primary  
+  stocks_boutique_id_produit_id_unique boutique_id, produit_id ................... btree, compound, unique  
+  stocks_produit_id_foreign produit_id ............................................................. btree  
+
+  Foreign Key ...................................................................... On Update / On Delete  
+  stocks_boutique_id_foreign boutique_id references id on boutiques ................... restrict / cascade  
+  stocks_produit_id_foreign produit_id references id on produits ...................... restrict / cascade  
+
+=== BASE mouvements_stock
+
+  laravel.mouvements_stock ...............................................................................  
+  Columns ............................................................................................. 12  
+  Size .......................................................................................... 64.00 KB  
+  Engine .......................................................................................... InnoDB  
+  Collation ........................................................................... utf8mb4_unicode_ci  
+
+  Column ............................................................................................ Type  
+  id bigint, autoincrement ........................................................... bigint(20) unsigned  
+  boutique_id bigint ................................................................. bigint(20) unsigned  
+  produit_id bigint .................................................................. bigint(20) unsigned  
+  type varchar, utf8mb4_unicode_ci .......................................................... varchar(255)  
+  reference_type varchar, nullable, utf8mb4_unicode_ci ................................. NULL varchar(255)  
+  reference_id bigint, nullable ................................................. NULL bigint(20) unsigned  
+  quantite decimal ......................................................................... decimal(15,3)  
+  prix_unitaire decimal, nullable ..................................................... NULL decimal(15,2)  
+  motif text, nullable, utf8mb4_unicode_ci ..................................................... NULL text  
+  user_id bigint, nullable ...................................................... NULL bigint(20) unsigned  
+  created_at timestamp, nullable .......................................................... NULL timestamp  
+  updated_at timestamp, nullable .......................................................... NULL timestamp  
+
+  Index ..................................................................................................  
+  mouvements_stock_boutique_id_foreign boutique_id ................................................. btree  
+  mouvements_stock_produit_id_foreign produit_id ................................................... btree  
+  mouvements_stock_user_id_foreign user_id ......................................................... btree  
+  primary id .............................................................................. btree, primary  
+
+  Foreign Key ...................................................................... On Update / On Delete  
+  mouvements_stock_boutique_id_foreign boutique_id references id on boutiques ......... restrict / cascade  
+  mouvements_stock_produit_id_foreign produit_id references id on produits ............ restrict / cascade  
+  mouvements_stock_user_id_foreign user_id references id on users .................... restrict / set null  
+
+=== BASE ventes
+
+  laravel.ventes .........................................................................................  
+  Columns ............................................................................................. 18  
+  Size .......................................................................................... 96.00 KB  
+  Engine .......................................................................................... InnoDB  
+  Collation ........................................................................... utf8mb4_unicode_ci  
+
+  Column ............................................................................................ Type  
+  id bigint, autoincrement ........................................................... bigint(20) unsigned  
+  boutique_id bigint ................................................................. bigint(20) unsigned  
+  client_id bigint, nullable .................................................... NULL bigint(20) unsigned  
+  caisse_session_id bigint, nullable ............................................ NULL bigint(20) unsigned  
+  user_id bigint ..................................................................... bigint(20) unsigned  
+  numero varchar, utf8mb4_unicode_ci ........................................................ varchar(255)  
+  date_vente date ................................................................................... date  
+  statut varchar, utf8mb4_unicode_ci ............................................ 'brouillon' varchar(255)  
+  total_ht decimal .................................................................... 0.00 decimal(15,2)  
+  total_tva decimal ................................................................... 0.00 decimal(15,2)  
+  total_ttc decimal ................................................................... 0.00 decimal(15,2)  
+  remise decimal ...................................................................... 0.00 decimal(15,2)  
+  montant_paye decimal ................................................................ 0.00 decimal(15,2)  
+  montant_du decimal .................................................................. 0.00 decimal(15,2)  
+  mode_paiement varchar, utf8mb4_unicode_ci ....................................... 'especes' varchar(255)  
+  notes text, nullable, utf8mb4_unicode_ci ..................................................... NULL text  
+  created_at timestamp, nullable .......................................................... NULL timestamp  
+  updated_at timestamp, nullable .......................................................... NULL timestamp  
+
+  Index ..................................................................................................  
+  primary id .............................................................................. btree, primary  
+  ventes_boutique_id_foreign boutique_id ........................................................... btree  
+  ventes_caisse_session_id_foreign caisse_session_id ............................................... btree  
+  ventes_client_id_foreign client_id ............................................................... btree  
+  ventes_numero_unique numero .............................................................. btree, unique  
+  ventes_user_id_foreign user_id ................................................................... btree  
+
+  Foreign Key ...................................................................... On Update / On Delete  
+  ventes_boutique_id_foreign boutique_id references id on boutiques ................... restrict / cascade  
+  ventes_caisse_session_id_foreign caisse_session_id references id on caisse_sessions  restrict / set null  
+  ventes_client_id_foreign client_id references id on clients ........................ restrict / set null  
+  ventes_user_id_foreign user_id references id on users ............................... restrict / cascade  
+
+=== BASE clients
+
+  laravel.clients ........................................................................................  
+  Columns ............................................................................................. 14  
+  Size .......................................................................................... 32.00 KB  
+  Engine .......................................................................................... InnoDB  
+  Collation ........................................................................... utf8mb4_unicode_ci  
+
+  Column ............................................................................................ Type  
+  id bigint, autoincrement ........................................................... bigint(20) unsigned  
+  boutique_id bigint ................................................................. bigint(20) unsigned  
+  nom varchar, utf8mb4_unicode_ci ........................................................... varchar(255)  
+  code varchar, nullable, utf8mb4_unicode_ci ........................................... NULL varchar(255)  
+  adresse text, nullable, utf8mb4_unicode_ci ................................................... NULL text  
+  telephone varchar, nullable, utf8mb4_unicode_ci ...................................... NULL varchar(255)  
+  email varchar, nullable, utf8mb4_unicode_ci .......................................... NULL varchar(255)  
+  type varchar, utf8mb4_unicode_ci ............................................ 'particulier' varchar(255)  
+  rc_numero varchar, nullable, utf8mb4_unicode_ci ...................................... NULL varchar(255)  
+  nif_numero varchar, nullable, utf8mb4_unicode_ci ..................................... NULL varchar(255)  
+  encours_max decimal ................................................................. 0.00 decimal(15,2)  
+  statut varchar, utf8mb4_unicode_ci ................................................ 'actif' varchar(255)  
+  created_at timestamp, nullable .......................................................... NULL timestamp  
+  updated_at timestamp, nullable .......................................................... NULL timestamp  
+
+  Index ..................................................................................................  
+  clients_boutique_id_foreign boutique_id .......................................................... btree  
+  primary id .............................................................................. btree, primary  
+
+  Foreign Key ...................................................................... On Update / On Delete  
+  clients_boutique_id_foreign boutique_id references id on boutiques .................. restrict / cascade  
+

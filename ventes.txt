@@ -1,0 +1,2643 @@
+﻿=== tests\Feature\VenteTest.php
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
+
+class VenteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
+    }
+
+    public function test_can_list_ventes(): void
+    {
+        $this->actingAs($this->user)->get('/ventes')
+            ->assertStatus(200);
+    }
+
+    public function test_can_create_vente(): void
+    {
+        $client = \App\Models\Client::factory()->create(['boutique_id' => $this->user->boutique_id]);
+        $produit = \App\Models\Produit::factory(['boutique_id' => $this->user->boutique_id])->create();
+
+        $response = $this->actingAs($this->user)->post('/ventes', [
+            'boutique_id' => $this->user->boutique_id,
+            'user_id' => $this->user->id,
+            'client_id' => $client->id,
+            'date_vente' => now()->toDateString(),
+            'statut' => 'brouillon',
+            'lignes' => [
+                [
+                    'produit_id' => $produit->id,
+                    'quantite' => 1,
+                    'prix_unitaire_ht' => 100,
+                ],
+            ],
+            'subtotal' => 100,
+            'total_discount' => 0,
+            'tax_amount' => 18,
+            'grand_total' => 118,
+        ]);
+
+        $response->assertRedirect('/ventes');
+    }
+
+    public function test_can_create_vente_with_lines(): void
+    {
+        $client = \App\Models\Client::factory()->create(['boutique_id' => $this->user->boutique_id]);
+        $produit = \App\Models\Produit::factory(['boutique_id' => $this->user->boutique_id])->create();
+
+        $response = $this->actingAs($this->user)->post('/ventes', [
+            'boutique_id' => $this->user->boutique_id,
+            'user_id' => $this->user->id,
+            'client_id' => $client->id,
+            'date_vente' => now()->toDateString(),
+            'statut' => 'brouillon',
+            'lignes' => [
+                [
+                    'produit_id' => $produit->id,
+                    'quantite' => 2,
+                    'prix_unitaire_ht' => 50,
+                    'remise' => 10,
+                ],
+            ],
+            'subtotal' => 100,
+            'total_discount' => 10,
+            'tax_amount' => 18,
+            'grand_total' => 118,
+        ]);
+
+        $response->assertRedirect('/ventes');
+    }
+
+    public function test_cannot_create_vente_without_client(): void
+    {
+        $response = $this->actingAs($this->user)->post('/ventes', [
+            'date_vente' => now()->toDateString(),
+            'statut' => 'brouillon',
+            'lignes' => [],
+            'subtotal' => 0,
+            'total_discount' => 0,
+            'tax_amount' => 0,
+            'grand_total' => 0,
+        ]);
+
+        $response->assertSessionHasErrors('client_id');
+    }
+
+    public function test_cannot_create_vente_without_lines(): void
+    {
+        $client = \App\Models\Client::factory()->create(['boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->post('/ventes', [
+            'client_id' => $client->id,
+            'date_vente' => now()->toDateString(),
+            'statut' => 'brouillon',
+            'lignes' => [],
+            'subtotal' => 0,
+            'total_discount' => 0,
+            'tax_amount' => 0,
+            'grand_total' => 0,
+        ]);
+
+        $response->assertSessionHasErrors();
+    }
+
+    public function test_can_show_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->get("/ventes/{$vente->id}");
+
+        $response->assertStatus(200);
+        $response->assertSee($vente->numero);
+    }
+
+    public function test_can_edit_brouillon_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['statut' => 'brouillon', 'boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->get("/ventes/{$vente->id}/edit");
+
+        $response->assertStatus(200);
+    }
+
+    public function test_cannot_edit_validee_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['statut' => 'validee', 'boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->get("/ventes/{$vente->id}/edit");
+
+        $response->assertRedirect("/ventes/{$vente->id}");
+        $response->assertSessionHas('error');
+    }
+
+    public function test_can_validate_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['statut' => 'en_attente', 'boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->post("/ventes/{$vente->id}/valider");
+
+        $response->assertRedirect("/ventes/{$vente->id}");
+    }
+
+    public function test_cannot_validate_non_en_attente_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['statut' => 'validee', 'boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->post("/ventes/{$vente->id}/valider");
+
+        $response->assertRedirect("/ventes/{$vente->id}");
+        $response->assertSessionHas('error');
+    }
+
+    public function test_can_annuler_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['statut' => 'brouillon', 'boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->post("/ventes/{$vente->id}/annuler");
+
+        $response->assertRedirect("/ventes");
+    }
+
+    public function test_cannot_annuler_validee_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['statut' => 'validee', 'boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->post("/ventes/{$vente->id}/annuler");
+
+        $response->assertRedirect("/ventes/{$vente->id}");
+        $response->assertSessionHas('error');
+    }
+
+    public function test_can_print_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->get("/ventes/{$vente->id}/imprimer");
+
+        $response->assertStatus(200);
+    }
+
+    public function test_can_destroy_brouillon_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['statut' => 'brouillon', 'boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->delete("/ventes/{$vente->id}");
+
+        $response->assertRedirect('/ventes');
+    }
+
+    public function test_cannot_destroy_validee_vente(): void
+    {
+        $vente = \App\Models\Vente::factory()->withUser($this->user->id)->create(['statut' => 'validee', 'boutique_id' => $this->user->boutique_id]);
+
+        $response = $this->actingAs($this->user)->delete("/ventes/{$vente->id}");
+
+        $response->assertRedirect('/ventes');
+        $response->assertSessionHas('error');
+    }
+}
+=== app\Http\Requests\StoreVenteRequest.php
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreVenteRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'boutique_id' => ['required', 'exists:boutiques,id'],
+            'user_id' => ['required', 'exists:users,id'],
+            'client_id' => ['required', Rule::exists('clients', 'id')->where('boutique_id', $this->input('boutique_id'))],
+            'date_vente' => ['required', 'date'],
+            'statut' => ['required', 'in:brouillon,en_attente,validee,annulee'],
+            'lignes' => ['required', 'array', 'min:1'],
+            'lignes.*.produit_id' => ['required', Rule::exists('produits', 'id')->where('boutique_id', $this->input('boutique_id'))],
+            'lignes.*.quantite' => ['required', 'numeric', 'min:0.01'],
+            'lignes.*.prix_unitaire_ht' => ['required', 'numeric', 'min:0'],
+            'lignes.*.remise' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'subtotal' => ['required', 'numeric', 'min:0'],
+            'total_discount' => ['required', 'numeric', 'min:0'],
+            'tax_amount' => ['required', 'numeric', 'min:0'],
+            'grand_total' => ['required', 'numeric', 'min:0'],
+            'paiements' => ['nullable', 'array'],
+            'paiements.*.mode_paiement_id' => ['required', Rule::exists('mode_paiements', 'id')->where('boutique_id', $this->input('boutique_id'))],
+            'paiements.*.montant' => ['required', 'numeric', 'min:0.01'],
+        ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        // boutique_id et user_id sont fournis par le formulaire (données POST)
+        // On ne force pas l'utilisation de auth()->user()->boutique_id
+        // Si boutique_id n'est pas dans les données validées, le formulaire imposera un choix
+        // On vérifie si boutique_id est déjà dans les données validées (via session ou formulaires multiples)
+        if ($this->has('boutique_id')) {
+            // boutique_id déjà fourni, on le conserve
+        }
+        // user_id aussi fourni par le formulaire
+        if ($this->has('user_id')) {
+            // user_id déjà fourni, on le conserve
+        }
+    }
+}
+=== resources\views\ventes\create.blade.php
+@extends('layouts.app')
+
+@section('title', 'Nouvelle vente')
+
+@section('content')
+<div class="p-6 lg:p-8">
+    {{-- Page Header --}}
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">Nouvelle vente</h1>
+            <p class="mt-1 text-sm text-gray-600">Créer une nouvelle facture de vente</p>
+        </div>
+        <a href="{{ route('ventes.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Retour
+        </a>
+    </div>
+
+    {{-- Form --}}
+    <form id="vente-form" class="bg-white rounded-lg border border-gray-200 shadow-sm">
+        {{-- Client & Info --}}
+        <div class="p-6 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations générales</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="sm:col-span-2">
+                    <label for="client_id" class="block text-sm font-medium text-gray-700 mb-1">Client <span class="text-red-500">*</span></label>
+                    <select id="client_id" name="client_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
+                        <option value="">Sélectionner un client</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="boutique_id" class="block text-sm font-medium text-gray-700 mb-1">Boutique <span class="text-red-500">*</span></label>
+                    <select id="boutique_id" name="boutique_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
+                        <option value="">Sélectionner une boutique</option>
+                        @foreach($boutiques as $boutique)
+                            <option value="{{ $boutique->id }}">{{ $boutique->nom }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="date_vente" class="block text-sm font-medium text-gray-700 mb-1">Date <span class="text-red-500">*</span></label>
+                    <input type="date" id="date_vente" name="date_vente" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
+                </div>
+                <div>
+                    <label for="mode_paiement_id" class="block text-sm font-medium text-gray-700 mb-1">Mode de paiement</label>
+                    <select id="mode_paiement_id" name="mode_paiement_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                        <option value="">Sélectionner</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        {{-- Lines --}}
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Lignes de vente</h2>
+                <button type="button" id="add-line-btn" class="inline-flex items-center px-3 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Ajouter un produit
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full" id="lines-table">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-64">Produit</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prix unitaire</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantité</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remise %</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                            <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lines-tbody">
+                        {{-- Lines will be added here dynamically --}}
+                    </tbody>
+                </table>
+            </div>
+
+            {{-- Empty state --}}
+            <div id="lines-empty" class="text-center py-8 text-gray-500">
+                <svg class="mx-auto h-12 w-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                </svg>
+                <p class="mt-2">Aucun produit ajouté. Cliquez sur "Ajouter un produit" pour commencer.</p>
+            </div>
+        </div>
+
+        {{-- Totals --}}
+        <div class="p-6 bg-gray-50 border-t border-gray-200">
+            <div class="max-w-md mx-auto">
+                <div class="space-y-3">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Sous-total HT</span>
+                        <span class="font-medium text-gray-900" id="total-ht">0 FCFA</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Total TVA</span>
+                        <span class="font-medium text-gray-900" id="total-tva">0 FCFA</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Total remise</span>
+                        <span class="font-medium text-red-600" id="total-remise">0 FCFA</span>
+                    </div>
+                    <div class="border-t border-gray-300 pt-3 flex justify-between text-lg font-semibold">
+                        <span class="text-gray-900">Total TTC</span>
+                        <span class="text-blue-600" id="total-ttc">0 FCFA</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Actions --}}
+        <div class="p-6 border-t border-gray-200 flex items-center justify-end gap-3">
+            <button type="button" id="btn-brouillon" class="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                Enregistrer brouillon
+            </button>
+            <button type="button" id="btn-valider" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                Valider la vente
+            </button>
+        </div>
+    </form>
+</div>
+@endsection
+
+@push('scripts')
+@vite('resources/js/pages/ventes-create.js')
+@endpush
+=== resources\views\ventes\edit.blade.php
+@extends('layouts.app')
+
+@section('title', 'Modifier la vente')
+
+@section('content')
+<div class="p-6 lg:p-8">
+    {{-- Page Header --}}
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">Modifier la vente</h1>
+            <p class="mt-1 text-sm text-gray-600">Facture n° <span id="vente-numero">--</span></p>
+        </div>
+        <a href="{{ route('ventes.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Retour
+        </a>
+    </div>
+
+    {{-- Status badge --}}
+    <div class="mb-6" id="status-badge-container">
+        {{-- Badge will be inserted here --}}
+    </div>
+
+    {{-- Form --}}
+    <form id="vente-form" class="bg-white rounded-lg border border-gray-200 shadow-sm">
+        {{-- Client & Info --}}
+        <div class="p-6 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations générales</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="sm:col-span-2">
+                    <label for="client_id" class="block text-sm font-medium text-gray-700 mb-1">Client <span class="text-red-500">*</span></label>
+                    <select id="client_id" name="client_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
+                        <option value="">Sélectionner un client</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="date_vente" class="block text-sm font-medium text-gray-700 mb-1">Date <span class="text-red-500">*</span></label>
+                    <input type="date" id="date_vente" name="date_vente" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
+                </div>
+                <div>
+                    <label for="mode_paiement_id" class="block text-sm font-medium text-gray-700 mb-1">Mode de paiement</label>
+                    <select id="mode_paiement_id" name="mode_paiement_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                        <option value="">Sélectionner</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        {{-- Lines --}}
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Lignes de vente</h2>
+                <button type="button" id="add-line-btn" class="inline-flex items-center px-3 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Ajouter un produit
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full" id="lines-table">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-64">Produit</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prix unitaire</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantité</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remise %</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                            <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lines-tbody">
+                        {{-- Lines will be added here dynamically --}}
+                    </tbody>
+                </table>
+            </div>
+
+            {{-- Empty state --}}
+            <div id="lines-empty" class="text-center py-8 text-gray-500 hidden">
+                <svg class="mx-auto h-12 w-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                </svg>
+                <p class="mt-2">Aucun produit ajouté. Cliquez sur "Ajouter un produit" pour commencer.</p>
+            </div>
+        </div>
+
+        {{-- Totals --}}
+        <div class="p-6 bg-gray-50 border-t border-gray-200">
+            <div class="max-w-md mx-auto">
+                <div class="space-y-3">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Sous-total HT</span>
+                        <span class="font-medium text-gray-900" id="total-ht">0 FCFA</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Total TVA</span>
+                        <span class="font-medium text-gray-900" id="total-tva">0 FCFA</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Total remise</span>
+                        <span class="font-medium text-red-600" id="total-remise">0 FCFA</span>
+                    </div>
+                    <div class="border-t border-gray-300 pt-3 flex justify-between text-lg font-semibold">
+                        <span class="text-gray-900">Total TTC</span>
+                        <span class="text-blue-600" id="total-ttc">0 FCFA</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Actions --}}
+        <div class="p-6 border-t border-gray-200 flex items-center justify-end gap-3" id="form-actions">
+            {{-- Buttons will be rendered based on status --}}
+        </div>
+    </form>
+</div>
+@endsection
+
+=== resources\views\ventes\show.blade.php
+@extends('layouts.app')
+
+@section('title', 'Détail de la vente')
+
+@section('content')
+<div class="p-6 lg:p-8">
+    {{-- Page Header --}}
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">Détail de la vente</h1>
+            <p class="mt-1 text-sm text-gray-600">Facture n° <span id="vente-numero">{{ $vente->numero }}</span></p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ route('ventes.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+                Retour
+            </a>
+            <button type="button" id="btn-print" class="inline-flex items-center px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors hidden">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                </svg>
+                Imprimer
+            </button>
+        </div>
+    </div>
+
+    {{-- Status badge --}}
+    <div class="mb-6" id="status-badge-container">
+        {{-- Badge will be inserted here --}}
+    </div>
+
+    {{-- Info Cards --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6" id="info-cards">
+        <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+            <p class="text-sm text-gray-600">Client</p>
+            <p class="font-medium text-gray-900" id="info-client">--</p>
+        </div>
+        <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+            <p class="text-sm text-gray-600">Date</p>
+            <p class="font-medium text-gray-900" id="info-date">--</p>
+        </div>
+        <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+            <p class="text-sm text-gray-600">Mode paiement</p>
+            <p class="font-medium text-gray-900" id="info-paiement">--</p>
+        </div>
+        <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+            <p class="text-sm text-gray-600">Statut paiement</p>
+            <p class="font-medium text-gray-900" id="info-statut-paiement">--</p>
+        </div>
+    </div>
+
+    {{-- Lines Table --}}
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm mb-6">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Lignes de vente</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full" id="lines-table">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Produit</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prix unitaire</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Qté</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remise %</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">TVA %</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200" id="lines-tbody">
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                            <svg class="mx-auto h-12 w-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                            <p class="mt-2">Aucune ligne</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Totals --}}
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div class="p-6 bg-gray-50 border-b border-gray-200">
+            <div class="max-w-md mx-auto">
+                <div class="space-y-3">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Sous-total HT</span>
+                        <span class="font-medium text-gray-900" id="total-ht">0 FCFA</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Total TVA</span>
+                        <span class="font-medium text-gray-900" id="total-tva">0 FCFA</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Total remise</span>
+                        <span class="font-medium text-red-600" id="total-remise">0 FCFA</span>
+                    </div>
+                    <div class="border-t border-gray-300 pt-3 flex justify-between text-lg font-semibold">
+                        <span class="text-gray-900">Total TTC</span>
+                        <span class="text-blue-600" id="total-ttc">0 FCFA</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Payment info --}}
+        <div class="p-6 border-t border-gray-200" id="payment-section" hidden>
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Paiements</h3>
+            <div class="divide-y divide-gray-200" id="payments-list">
+                {{-- Payments will be listed here --}}
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+@endpush
+=== resources\js\pages\ventes-create.js
+/**
+ * Ventes Create Page Module
+ * Handles sales invoice creation functionality
+ */
+
+const VentesCreate = {
+    /**
+     * Initialize create page
+     */
+    init() {
+        this.initLineItems();
+        this.initPaymentMethods();
+        this.initTotalsCalculation();
+        this.initFormValidation();
+        this.initKeyboardShortcuts();
+        this.initAddLineButton();
+        this.initClientSearch();
+        this.initQuickPayments();
+        this.initBrouillonSave();
+    },
+
+    /**
+     * Initialize line items management
+     */
+    initLineItems() {
+        const form = document.getElementById('vente-form');
+        if (!form) return;
+
+        const container = form.querySelector('[data-lines-container]');
+        const addBtn = form.querySelector('[data-add-line]');
+        const template = form.querySelector('[data-line-template]');
+
+        if (!container || !addBtn || !template) return;
+
+        // Render existing lines (none for create)
+        this.renderLines(container, template);
+
+        // Add line button
+        addBtn.addEventListener('click', () => {
+            this.addLine(container, template);
+        });
+
+        // Event delegation for line actions
+        container.addEventListener('click', (e) => {
+            const line = e.target.closest('[data-line]');
+            if (!line) return;
+
+            if (e.target.closest('[data-remove-line]')) {
+                this.removeLine(line);
+            } else if (e.target.closest('[data-duplicate-line]')) {
+                this.duplicateLine(line, container, template);
+            }
+        });
+
+        // Quantity/price changes
+        container.addEventListener('input', (e) => {
+            const line = e.target.closest('[data-line]');
+            if (!line) return;
+
+            if (e.target.matches('[data-qty], [data-price], [data-discount]')) {
+                this.calculateLineTotal(line);
+                this.calculateTotals(form);
+            }
+        });
+
+        // Product search
+        container.addEventListener('input', debounce((e) => {
+            if (!e.target.matches('[data-product-search]')) return;
+            this.searchProducts(e.target);
+        }, 300));
+    },
+
+    /**
+     * Render line items
+     * @param {HTMLElement} container - Container element
+     * @param {HTMLTemplateElement} template - Template element
+     */
+    renderLines(container, template) {
+        container.innerHTML = '';
+        // No existing lines for create page
+        if (this.lineItems.length === 0) {
+            this.addLine(container, template);
+        }
+    },
+
+    /**
+     * Add a new line
+     * @param {HTMLElement} container - Container element
+     * @param {HTMLTemplateElement} template - Template element
+     */
+    addLine(container, template) {
+        const clone = template.content.cloneNode(true);
+        const line = clone.querySelector('[data-line]');
+
+        line.dataset.index = Date.now();
+
+        // Update input names with index
+        const idx = line.dataset.index;
+        line.querySelectorAll('input, select, textarea').forEach(input => {
+            if (input.name) {
+                input.name = input.name.replace('__INDEX__', idx);
+            }
+        });
+
+        container.appendChild(clone);
+
+        // Focus first input
+        const firstInput = line.querySelector('input:not([type="hidden"])');
+        firstInput?.focus();
+    },
+
+    /**
+     * Remove line
+     * @param {HTMLElement} line - Line element
+     */
+    removeLine(line) {
+        const container = line.parentNode;
+        const lines = container.querySelectorAll('[data-line]');
+
+        if (lines.length <= 1) {
+            line.querySelectorAll('input, select').forEach(input => {
+                if (input.type !== 'hidden') input.value = '';
+            });
+            this.calculateLineTotal(line);
+        } else {
+            line.remove();
+        }
+
+        this.calculateTotals(line.closest('form'));
+    },
+
+    /**
+     * Duplicate line
+     * @param {HTMLElement} line - Line element
+     * @param {HTMLElement} container - Container element
+     * @param {HTMLTemplateElement} template - Template element
+     */
+    duplicateLine(line, container, template) {
+        const data = {};
+        line.querySelectorAll('input, select').forEach(input => {
+            const match = input.name.match(/lines\[(\d+)\]\[(\w+)\]/);
+            if (match) data[match[2]] = input.value;
+        });
+        this.addLine(container, template, data);
+        this.calculateTotals(line.closest('form'));
+    },
+
+    /**
+     * Calculate line total
+     * @param {HTMLElement} line - Line element
+     */
+    calculateLineTotal(line) {
+        const qty = parseFloat(line.querySelector('[data-qty]')?.value) || 0;
+        const price = parseFloat(line.querySelector('[data-price]')?.value) || 0;
+        const discount = parseFloat(line.querySelector('[data-discount]')?.value) || 0;
+
+        const subtotal = qty * price;
+        const discountAmount = subtotal * (discount / 100);
+        const total = subtotal - discountAmount;
+
+        const totalEl = line.querySelector('[data-line-total]');
+        if (totalEl) {
+            totalEl.textContent = Format.currency(total);
+            totalEl.dataset.value = total;
+        }
+
+        const subtotalEl = line.querySelector('[data-line-subtotal]');
+        if (subtotalEl) {
+            subtotalEl.textContent = Format.currency(subtotal);
+        }
+    },
+
+    /**
+     * Calculate form totals
+     * @param {HTMLFormElement} form - Form element
+     */
+    calculateTotals(form) {
+        const lines = form.querySelectorAll('[data-line]');
+        let subtotal = 0;
+        let totalDiscount = 0;
+
+        lines.forEach(line => {
+            const qty = parseFloat(line.querySelector('[data-qty]')?.value) || 0;
+            const price = parseFloat(line.querySelector('[data-price]')?.value) || 0;
+            const discount = parseFloat(line.querySelector('[data-discount]')?.value) || 0;
+
+            const lineSubtotal = qty * price;
+            const lineDiscount = lineSubtotal * (discount / 100);
+
+            subtotal += lineSubtotal;
+            totalDiscount += lineDiscount;
+        });
+
+        const globalDiscount = parseFloat(form.querySelector('[data-global-discount]')?.value) || 0;
+        const globalDiscountAmount = (subtotal - totalDiscount) * (globalDiscount / 100);
+
+        const taxRate = parseFloat(form.querySelector('[data-tax-rate]')?.value) || 0;
+        const taxableAmount = subtotal - totalDiscount - globalDiscountAmount;
+        const taxAmount = taxableAmount * (taxRate / 100);
+        const grandTotal = taxableAmount + taxAmount;
+
+        // Update display
+        const updateEl = (selector, value) => {
+            const el = form.querySelector(selector);
+            if (el) el.textContent = Format.currency(value);
+        };
+
+        updateEl('[data-subtotal]', subtotal);
+        updateEl('[data-total-discount]', totalDiscount + globalDiscountAmount);
+        updateEl('[data-tax-amount]', taxAmount);
+        updateEl('[data-grand-total]', grandTotal);
+
+        // Update hidden inputs
+        const subtotalInput = form.querySelector('[name="subtotal"]');
+        const totalDiscountInput = form.querySelector('[name="total_discount"]');
+        const taxAmountInput = form.querySelector('[name="tax_amount"]');
+        const grandTotalInput = form.querySelector('[name="grand_total"]');
+
+        if (subtotalInput) subtotalInput.value = subtotal.toFixed(2);
+        if (totalDiscountInput) totalDiscountInput.value = (totalDiscount + globalDiscountAmount).toFixed(2);
+        if (taxAmountInput) taxAmountInput.value = taxAmount.toFixed(2);
+        if (grandTotalInput) grandTotalInput.value = grandTotal.toFixed(2);
+    },
+
+    /**
+     * Initialize payment methods
+     */
+    initPaymentMethods() {
+        const form = document.getElementById('vente-form');
+        if (!form) return;
+
+        const container = form.querySelector('[data-payments-container]');
+        const addBtn = form.querySelector('[data-add-payment]');
+        const template = form.querySelector('[data-payment-template]');
+        const grandTotal = parseFloat(form.querySelector('[name="grand_total"]')?.value) || 0;
+
+        if (!container || !addBtn || !template) return;
+
+        let paidTotal = 0;
+
+        const updateRemaining = () => {
+            const remaining = grandTotal - paidTotal;
+            const remainingEl = form.querySelector('[data-remaining]');
+            const remainingInput = form.querySelector('[name="remaining"]');
+            if (remainingEl) remainingEl.textContent = Format.currency(remaining);
+            if (remainingInput) remainingInput.value = remaining.toFixed(2);
+
+            // Enable/disable validate button
+            const validateBtn = form.querySelector('[data-validate-vente]');
+            if (validateBtn) {
+                validateBtn.disabled = remaining > 0.01;
+            }
+        };
+
+        addBtn.addEventListener('click', () => {
+            const clone = template.content.cloneNode(true);
+            const payment = clone.querySelector('[data-payment]');
+            payment.dataset.index = Date.now();
+
+            // Update names
+            payment.querySelectorAll('input, select').forEach(input => {
+                if (input.name) {
+                    input.name = input.name.replace('__INDEX__', payment.dataset.index);
+                }
+            });
+
+            container.appendChild(clone);
+
+            // Focus amount
+            payment.querySelector('[data-amount]')?.focus();
+        });
+
+        container.addEventListener('input', (e) => {
+            if (!e.target.matches('[data-amount]')) return;
+
+            paidTotal = 0;
+            container.querySelectorAll('[data-amount]').forEach(input => {
+                paidTotal += parseFloat(input.value) || 0;
+            });
+
+            updateRemaining();
+        });
+
+        container.addEventListener('click', (e) => {
+            if (e.target.closest('[data-remove-payment]')) {
+                const payment = e.target.closest('[data-payment]');
+                payment.remove();
+
+                paidTotal = 0;
+                container.querySelectorAll('[data-amount]').forEach(input => {
+                    paidTotal += parseFloat(input.value) || 0;
+                });
+                updateRemaining();
+            }
+        });
+
+        // Quick payment buttons
+        form.querySelectorAll('[data-quick-payment]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const amount = parseFloat(btn.dataset.amount) || 0;
+                const method = btn.dataset.method;
+
+                const payment = container.querySelector('[data-payment]') || template.content.cloneNode(true).querySelector('[data-payment]');
+                if (!payment.parentNode) {
+                    container.appendChild(payment);
+                }
+
+                const amountEl = payment.querySelector('[data-amount]');
+                const methodEl = payment.querySelector('[data-method]');
+                if (amountEl) amountEl.value = amount;
+                if (methodEl) methodEl.value = method;
+                if (amountEl) amountEl.dispatchEvent(new Event('input'));
+            });
+        });
+
+        updateRemaining();
+    },
+
+    /**
+     * Initialize form validation
+     */
+    initFormValidation(form) {
+        if (!form) return;
+
+        form.addEventListener('submit', (e) => {
+            // Check at least one line item
+            const lines = form.querySelectorAll('[data-line]');
+            const hasLines = Array.from(lines).some(line => {
+                const qty = parseFloat(line.querySelector('[data-qty]')?.value) || 0;
+                const productId = line.querySelector('[name*="product_id"]')?.value;
+                return qty > 0 && productId;
+            });
+
+            if (!hasLines) {
+                e.preventDefault();
+                Toast.error('Veuillez ajouter au moins un article');
+                return;
+            }
+
+            // Check client
+            const clientId = form.querySelector('[name="client_id"]')?.value;
+            if (!clientId) {
+                e.preventDefault();
+                Toast.error('Veuillez sélectionner un client');
+                return;
+            }
+
+            // Check payment for validation
+            const validateBtn = e.submitter;
+            if (validateBtn?.dataset.validate === 'true') {
+                const remaining = parseFloat(form.querySelector('[name="remaining"]')?.value) || 0;
+                if (remaining > 0.01) {
+                    e.preventDefault();
+                    Toast.error('Le paiement ne couvre pas le total');
+                    return;
+                }
+            }
+        });
+    },
+
+    /**
+     * Initialize keyboard shortcuts
+     */
+    initKeyboardShortcuts(form) {
+        document.addEventListener('keydown', (e) => {
+            // Alt+N = New line
+            if (e.altKey && e.key === 'n') {
+                e.preventDefault();
+                form.querySelector('[data-add-line]')?.click();
+            }
+
+            // Alt+S = Save
+            if (e.altKey && e.key === 's') {
+                e.preventDefault();
+                form.querySelector('button[type="submit"]')?.click();
+            }
+        });
+    },
+
+    /**
+     * Search products for line item
+     */
+    async searchProducts(input) {
+        const query = input.value.trim();
+        if (query.length < 2) return;
+
+        const cacheKey = `products_${query}`;
+        if (this.productCache.has(cacheKey)) {
+            this.renderProductSuggestions(input, this.productCache.get(cacheKey));
+            return;
+        }
+
+        try {
+            const response = await fetch(`/produits/search?q=${encodeURIComponent(query)}&stock=true`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+
+            if (response.ok) {
+                const products = await response.json();
+                this.productCache.set(cacheKey, products);
+                this.renderProductSuggestions(input, products);
+            }
+        } catch (error) {
+            console.error('Product search error:', error);
+        }
+    },
+
+    /**
+     * Render product suggestions
+     * @param {HTMLElement} input - Search input
+     * @param {Array} products - Product list
+     */
+    renderProductSuggestions(input, products) {
+        const line = input.closest('[data-line]');
+        let dropdown = line.querySelector('.product-suggestions');
+
+        if (!dropdown) {
+            dropdown = document.createElement('div');
+            dropdown.className = 'product-suggestions absolute z-50 w-full bg-white rounded-lg shadow-lg border border-gray-200 mt-1 max-h-60 overflow-auto hidden';
+            input.parentNode.style.position = 'relative';
+            input.parentNode.appendChild(dropdown);
+        }
+
+        if (!products.length) {
+            dropdown.classList.add('hidden');
+            return;
+        }
+
+        dropdown.innerHTML = products.map(product => `
+            <button type="button" class="w-full text-left px-3 py-2 hover:bg-gray-50 border-b border-gray-100 last:border-0" data-product-select='${JSON.stringify(product)}'>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="font-medium">${this.escapeHtml(product.nom)}</div>
+                        <div class="text-sm text-gray-500">${this.escapeHtml(product.reference || '')} - Stock: ${product.stock_disponible || 0} ${product.unite?.symbole || ''}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-medium text-green-600">${Format.currency(product.prix_vente)}</div>
+                    </div>
+                </div>
+            </button>
+        `).join('');
+
+        dropdown.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.selectProduct(line, JSON.parse(btn.dataset.productSelect));
+                dropdown.classList.add('hidden');
+            });
+        });
+
+        dropdown.classList.remove('hidden');
+    },
+
+    /**
+     * Select product for line
+     * @param {HTMLElement} line - Line element
+     * @param {Object} product - Product data
+     */
+    selectProduct(line, product) {
+        const productIdEl = line.querySelector('[name*="product_id"]');
+        const productSearchEl = line.querySelector('[data-product-search]');
+        const priceEl = line.querySelector('[data-price]');
+        const stockAvailableEl = line.querySelector('[data-stock-available]');
+        const qtyEl = line.querySelector('[data-qty]');
+
+        if (productIdEl) productIdEl.value = product.id;
+        if (productSearchEl) productSearchEl.value = product.nom;
+        if (priceEl) priceEl.value = product.prix_vente;
+        if (stockAvailableEl) stockAvailableEl.textContent = `Stock: ${product.stock_disponible || 0}`;
+
+        // Trigger calculations
+        if (qtyEl) {
+            qtyEl.dispatchEvent(new Event('input'));
+            qtyEl.focus();
+        }
+    },
+
+    /**
+     * Initialize client search
+     */
+    initClientSearch() {
+        const form = document.getElementById('vente-form');
+        if (!form) return;
+
+        const clientInput = form.querySelector('[name="client_id"]');
+        const clientSearch = form.querySelector('[data-client-search]');
+
+        if (clientSearch) {
+            clientSearch.addEventListener('input', debounce(async (e) => {
+                const query = e.target.value.trim();
+                if (query.length < 2) return;
+
+                try {
+                    const response = await fetch(`/clients/search?q=${encodeURIComponent(query)}`, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+
+                    if (response.ok) {
+                        const clients = await response.json();
+                        this.renderClientSuggestions(clientSearch, clients);
+                    }
+                } catch (error) {
+                    console.error('Client search error:', error);
+                }
+            }, 300));
+        }
+
+        // New client button
+        form.querySelector('[data-new-client]')?.addEventListener('click', () => {
+            this.openClientModal(form);
+        });
+    },
+
+    /**
+     * Render client suggestions
+     * @param {HTMLElement} input - Search input
+     * @param {Array} clients - Client list
+     */
+    renderClientSuggestions(input, clients) {
+        let dropdown = input.parentNode.querySelector('.client-suggestions');
+        if (!dropdown) {
+            dropdown = document.createElement('div');
+            dropdown.className = 'client-suggestions absolute z-50 w-full bg-white rounded-lg shadow-lg border border-gray-200 mt-1 max-h-60 overflow-auto hidden';
+            input.parentNode.style.position = 'relative';
+            input.parentNode.appendChild(dropdown);
+        }
+
+        if (!clients.length) {
+            dropdown.classList.add('hidden');
+            return;
+        }
+
+        dropdown.innerHTML = clients.map(client => `
+            <button type="button" class="w-full text-left px-3 py-2 hover:bg-gray-50 border-b border-gray-100 last:border-0" data-client-id="${client.id}">
+                <div class="font-medium">${this.escapeHtml(client.nom)}</div>
+                <div class="text-sm text-gray-500">${this.escapeHtml(client.telephone || client.email || 'Sans contact')}</div>
+            </button>
+        `).join('');
+
+        dropdown.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.selectClient(input, btn.dataset.clientId, btn.textContent.trim());
+                dropdown.classList.add('hidden');
+            });
+        });
+
+        dropdown.classList.remove('hidden');
+    },
+
+    /**
+     * Select client
+     * @param {HTMLInputElement} input - Hidden input
+     * @param {string} clientId - Client ID
+     * @param {string} clientName - Client name
+     */
+    selectClient(input, clientId, clientName) {
+        input.value = clientId;
+        const displayInput = input.parentNode.querySelector('[data-client-display]');
+        if (displayInput) displayInput.value = clientName;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+
+    /**
+     * Open new client modal
+     * @param {HTMLFormElement} form - Parent form
+     */
+    openClientModal(form) {
+        const modal = Modal.show({
+            title: 'Nouveau Client',
+            url: '/clients/create?modal=1',
+            size: 'lg',
+            onConfirm: (client) => {
+                this.selectClient(
+                    form.querySelector('[name="client_id"]'),
+                    client.id,
+                    client.nom
+                );
+            },
+        });
+    },
+
+    /**
+     * Initialize quick payment buttons
+     */
+    initQuickPayments() {
+        const form = document.getElementById('vente-form');
+        if (!form) return;
+
+        form.querySelectorAll('[data-quick-payment]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const amount = parseFloat(btn.dataset.amount) || 0;
+                const method = btn.dataset.method;
+
+                const payment = form.querySelector('[data-payment]') || document.createElement('div');
+                if (payment.dataset.index === undefined) {
+                    payment.dataset.index = Date.now();
+                }
+
+                const amountEl = payment.querySelector('[data-amount]') || document.createElement('input');
+                const methodEl = payment.querySelector('[data-method]') || document.createElement('input');
+
+                if (!amountEl.name) amountEl.name = 'paiements[__INDEX__][montant]';
+                if (!methodEl.name) methodEl.name = 'paiements[__INDEX__][mode_paiement_id]';
+
+                if (amountEl) amountEl.value = amount;
+                if (methodEl) methodEl.value = method;
+
+                // Replace __INDEX__ with actual index
+                if (amountEl.name) amountEl.name = amountEl.name.replace('__INDEX__', payment.dataset.index);
+                if (methodEl.name) methodEl.name = methodEl.name.replace('__INDEX__', payment.dataset.index);
+
+                // Append if not already in DOM
+                const container = form.querySelector('[data-payments-container]');
+                if (container && !container.querySelector('[data-payment][data-index="' + payment.dataset.index + '"]')) {
+                    container.appendChild(payment);
+                }
+
+                if (amountEl) amountEl.dispatchEvent(new Event('input'));
+            });
+        });
+    },
+
+    /**
+     * Initialize brouillon save
+     */
+    initBrouillonSave() {
+        const form = document.getElementById('vente-form');
+        if (!form) return;
+
+        const btnBrouillon = form.querySelector('#btn-brouillon');
+        if (btnBrouillon) {
+            btnBrouillon.addEventListener('click', (e) => {
+                e.preventDefault();
+                // Submit as draft
+                const clientId = form.querySelector('[name="client_id"]')?.value;
+                if (!clientId) {
+                    Toast.error('Veuillez sélectionner un client');
+                    return;
+                }
+                form.submit();
+            });
+        }
+    },
+};
+
+/**
+ * Debounce helper
+ */
+function debounce(fn, delay) {
+    let timer;
+    return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+    };
+}
+
+// Initialize on DOM ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => VentesCreate.init());
+} else {
+    VentesCreate.init();
+}
+
+// Export for global access
+window.VentesCreate = VentesCreate;
+
+export default VentesCreate;
+=== resources\js\pages\ventes.js
+/**
+ * Ventes Page Module
+ * Handles sales/invoices functionality: listing, creation, editing, printing
+ */
+
+const Ventes = {
+    /**
+     * Current vente being edited
+     */
+    currentVente: null,
+
+    /**
+     * Line items cache
+     */
+    lineItems: [],
+
+    /**
+     * Product search cache
+     */
+    productCache: new Map(),
+
+    /**
+     * Initialize ventes page
+     */
+    init() {
+        this.initIndexPage();
+        this.initCreatePage();
+        this.initShowPage();
+        this.initPrintPage();
+    },
+
+    /**
+     * Initialize index page (listing)
+     */
+    initIndexPage() {
+        const table = document.getElementById('ventes-table');
+        if (!table) return;
+
+        // Row click navigation
+        table.querySelectorAll('tbody tr[data-href]').forEach(row => {
+            row.style.cursor = 'pointer';
+            row.addEventListener('click', (e) => {
+                if (e.target.closest('a, button, .dropdown')) return;
+                window.location.href = row.dataset.href;
+            });
+        });
+
+        // Status filter
+        const statusFilter = document.getElementById('filter-status');
+        if (statusFilter) {
+            statusFilter.addEventListener('change', () => this.applyFilters());
+        }
+
+        // Date range filter
+        const dateFrom = document.getElementById('filter-date-from');
+        const dateTo = document.getElementById('filter-date-to');
+        [dateFrom, dateTo].forEach(input => {
+            if (input) input.addEventListener('change', () => this.applyFilters());
+        });
+
+        // Boutique filter
+        const boutiqueFilter = document.getElementById('filter-boutique');
+        if (boutiqueFilter) {
+            boutiqueFilter.addEventListener('change', () => this.applyFilters());
+        }
+
+        // Search
+        const search = document.getElementById('filter-search');
+        if (search) {
+            let debounceTimer;
+            search.addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => this.applyFilters(), 300);
+            });
+        }
+
+        // Bulk actions
+        this.initBulkActions(table);
+
+        // Print invoice buttons
+        table.querySelectorAll('[data-print-invoice]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.printInvoice(btn.dataset.printInvoice);
+            });
+        });
+
+        // Duplicate vente
+        table.querySelectorAll('[data-duplicate]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.duplicateVente(btn.dataset.duplicate);
+            });
+        });
+    },
+
+    /**
+     * Apply table filters
+     */
+    applyFilters() {
+        const form = document.getElementById('filter-form');
+        if (form) {
+            form.submit();
+        }
+    },
+
+    /**
+     * Initialize bulk actions
+     * @param {HTMLTableElement} table - Table element
+     */
+    initBulkActions(table) {
+        const selectAll = table.querySelector('thead input[type="checkbox"]');
+        const rowCheckboxes = table.querySelectorAll('tbody input[type="checkbox"]');
+        const bulkActions = document.getElementById('bulk-actions');
+        const bulkCount = document.getElementById('bulk-count');
+
+        if (!selectAll || !bulkActions) return;
+
+        const updateBulkUI = () => {
+            const checked = table.querySelectorAll('tbody input[type="checkbox"]:checked').length;
+            bulkCount.textContent = `${checked} sélectionnée(s)`;
+            bulkActions.classList.toggle('hidden', checked === 0);
+            selectAll.indeterminate = checked > 0 && checked < rowCheckboxes.length;
+            selectAll.checked = checked === rowCheckboxes.length && checked > 0;
+        };
+
+        selectAll.addEventListener('change', () => {
+            rowCheckboxes.forEach(cb => { cb.checked = selectAll.checked; });
+            updateBulkUI();
+        });
+
+        rowCheckboxes.forEach(cb => {
+            cb.addEventListener('change', updateBulkUI);
+        });
+
+        // Bulk action buttons
+        document.getElementById('bulk-print')?.addEventListener('click', () => this.bulkPrint(table));
+        document.getElementById('bulk-validate')?.addEventListener('click', () => this.bulkValidate(table));
+        document.getElementById('bulk-cancel')?.addEventListener('click', () => this.bulkCancel(table));
+    },
+
+    /**
+     * Bulk print selected invoices
+     * @param {HTMLTableElement} table - Table element
+     */
+    async bulkPrint(table) {
+        const ids = Array.from(table.querySelectorAll('tbody input[type="checkbox"]:checked'))
+            .map(cb => cb.value);
+
+        if (!ids.length) return;
+
+        if (await Confirm.danger(`Imprimer ${ids.length} facture(s) ?`)) {
+            window.open(`/ventes/print-bulk?ids=${ids.join(',')}`, '_blank');
+        }
+    },
+
+    /**
+     * Bulk validate selected ventes
+     * @param {HTMLTableElement} table - Table element
+     */
+    async bulkValidate(table) {
+        const ids = Array.from(table.querySelectorAll('tbody input[type="checkbox"]:checked'))
+            .map(cb => cb.value);
+
+        if (!ids.length) return;
+
+        if (await Confirm.ask(`Valider ${ids.length} vente(s) ?`)) {
+            try {
+                const response = await fetch('/ventes/bulk-validate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify({ ids }),
+                });
+
+                if (response.ok) {
+                    Toast.success(`${ids.length} vente(s) validée(s)`);
+                    setTimeout(() => window.location.reload(), 1000);
+                } else {
+                    Toast.error('Erreur lors de la validation');
+                }
+            } catch (error) {
+                Toast.error('Erreur de connexion');
+            }
+        }
+    },
+
+    /**
+     * Bulk cancel selected ventes
+     * @param {HTMLTableElement} table - Table element
+     */
+    async bulkCancel(table) {
+        const ids = Array.from(table.querySelectorAll('tbody input[type="checkbox"]:checked'))
+            .map(cb => cb.value);
+
+        if (!ids.length) return;
+
+        const reason = await Confirm.withInput(
+            `Annuler ${ids.length} vente(s)`,
+            { label: 'Motif d\'annulation', required: true, placeholder: 'Raison...' }
+        );
+
+        if (reason.confirmed) {
+            try {
+                const response = await fetch('/ventes/bulk-cancel', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify({ ids, reason: reason.value }),
+                });
+
+                if (response.ok) {
+                    Toast.success(`${ids.length} vente(s) annulée(s)`);
+                    setTimeout(() => window.location.reload(), 1000);
+                } else {
+                    Toast.error('Erreur lors de l\'annulation');
+                }
+            } catch (error) {
+                Toast.error('Erreur de connexion');
+            }
+        }
+    },
+
+    /**
+     * Initialize create/edit page
+     */
+    initCreatePage() {
+        const form = document.getElementById('vente-form');
+        if (!form) return;
+
+        this.currentVente = JSON.parse(form.dataset.vente || 'null');
+        this.lineItems = JSON.parse(form.dataset.lines || '[]');
+
+        // Client selection
+        this.initClientSelection(form);
+
+        // Product lines management
+        this.initLineItems(form);
+
+        // Payment methods
+        this.initPaymentMethods(form);
+
+        // Totals calculation
+        this.initTotalsCalculation(form);
+
+        // Form validation
+        this.initFormValidation(form);
+
+        // Auto-save draft
+        if (form.dataset.autosave) {
+            Form.initAutoSave(form);
+        }
+
+        // Keyboard shortcuts
+        this.initKeyboardShortcuts(form);
+    },
+
+    /**
+     * Initialize client selection with autocomplete
+     * @param {HTMLFormElement} form - Form element
+     */
+    initClientSelection(form) {
+        const clientInput = form.querySelector('[name="client_id"]');
+        const clientSearch = form.querySelector('[data-client-search]');
+
+        if (clientSearch) {
+            clientSearch.addEventListener('input', debounce(async (e) => {
+                const query = e.target.value.trim();
+                if (query.length < 2) return;
+
+                try {
+                    const response = await fetch(`/clients/search?q=${encodeURIComponent(query)}`, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+
+                    if (response.ok) {
+                        const clients = await response.json();
+                        this.renderClientSuggestions(clientSearch, clients);
+                    }
+                } catch (error) {
+                    console.error('Client search error:', error);
+                }
+            }, 300));
+        }
+
+        // New client button
+        form.querySelector('[data-new-client]')?.addEventListener('click', () => {
+            this.openClientModal(form);
+        });
+    },
+
+    /**
+     * Render client suggestions
+     * @param {HTMLElement} input - Search input
+     * @param {Array} clients - Client list
+     */
+    renderClientSuggestions(input, clients) {
+        let dropdown = input.parentNode.querySelector('.client-suggestions');
+        if (!dropdown) {
+            dropdown = document.createElement('div');
+            dropdown.className = 'client-suggestions absolute z-50 w-full bg-white rounded-lg shadow-lg border border-gray-200 mt-1 max-h-60 overflow-auto hidden';
+            input.parentNode.style.position = 'relative';
+            input.parentNode.appendChild(dropdown);
+        }
+
+        if (!clients.length) {
+            dropdown.classList.add('hidden');
+            return;
+        }
+
+        dropdown.innerHTML = clients.map(client => `
+            <button type="button" class="w-full text-left px-3 py-2 hover:bg-gray-50 border-b border-gray-100 last:border-0" data-client-id="${client.id}">
+                <div class="font-medium">${this.escapeHtml(client.nom)}</div>
+                <div class="text-sm text-gray-500">${this.escapeHtml(client.telephone || client.email || 'Sans contact')}</div>
+            </button>
+        `).join('');
+
+        dropdown.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.selectClient(input, btn.dataset.clientId, btn.textContent.trim());
+                dropdown.classList.add('hidden');
+            });
+        });
+
+        dropdown.classList.remove('hidden');
+    },
+
+    /**
+     * Select client
+     * @param {HTMLInputElement} input - Hidden input
+     * @param {string} clientId - Client ID
+     * @param {string} clientName - Client name
+     */
+    selectClient(input, clientId, clientName) {
+        input.value = clientId;
+        const displayInput = input.parentNode.querySelector('[data-client-display]');
+        if (displayInput) displayInput.value = clientName;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+
+    /**
+     * Open new client modal
+     * @param {HTMLFormElement} form - Parent form
+     */
+    openClientModal(form) {
+        const modal = Modal.show({
+            title: 'Nouveau Client',
+            url: '/clients/create?modal=1',
+            size: 'lg',
+            onConfirm: (client) => {
+                this.selectClient(
+                    form.querySelector('[name="client_id"]'),
+                    client.id,
+                    client.nom
+                );
+            },
+        });
+    },
+
+    /**
+     * Initialize line items management
+     * @param {HTMLFormElement} form - Form element
+     */
+    initLineItems(form) {
+        const container = form.querySelector('[data-lines-container]');
+        const addBtn = form.querySelector('[data-add-line]');
+        const template = form.querySelector('[data-line-template]');
+
+        if (!container || !addBtn || !template) return;
+
+        // Render existing lines
+        this.renderLines(container, template);
+
+        // Add line button
+        addBtn.addEventListener('click', () => {
+            this.addLine(container, template);
+        });
+
+        // Event delegation for line actions
+        container.addEventListener('click', (e) => {
+            const line = e.target.closest('[data-line]');
+            if (!line) return;
+
+            if (e.target.closest('[data-remove-line]')) {
+                this.removeLine(line);
+            } else if (e.target.closest('[data-duplicate-line]')) {
+                this.duplicateLine(line, container, template);
+            }
+        });
+
+        // Quantity/price changes
+        container.addEventListener('input', (e) => {
+            const line = e.target.closest('[data-line]');
+            if (!line) return;
+
+            if (e.target.matches('[data-qty], [data-price], [data-discount]')) {
+                this.calculateLineTotal(line);
+                this.calculateTotals(form);
+            }
+        });
+
+        // Product search
+        container.addEventListener('input', debounce((e) => {
+            if (!e.target.matches('[data-product-search]')) return;
+            this.searchProducts(e.target);
+        }, 300));
+
+        // Product selection
+        container.addEventListener('click', (e) => {
+            if (!e.target.closest('[data-product-select]')) return;
+            const btn = e.target.closest('[data-product-select]');
+            const line = btn.closest('[data-line]');
+            this.selectProduct(line, JSON.parse(btn.dataset.product));
+        });
+    },
+
+    /**
+     * Render line items
+     * @param {HTMLElement} container - Container element
+     * @param {HTMLTemplateElement} template - Template element
+     */
+    renderLines(container, template) {
+        container.innerHTML = '';
+        this.lineItems.forEach((line, index) => {
+            this.addLine(container, template, line, index);
+        });
+
+        // Add empty line if no lines
+        if (this.lineItems.length === 0) {
+            this.addLine(container, template);
+        }
+    },
+
+    /**
+     * Add a new line
+     * @param {HTMLElement} container - Container element
+     * @param {HTMLTemplateElement} template - Template element
+     * @param {Object} data - Line data
+     * @param {number} index - Line index
+     */
+    addLine(container, template, data = null, index = null) {
+        const clone = template.content.cloneNode(true);
+        const line = clone.querySelector('[data-line]');
+
+        if (index !== null) {
+            line.dataset.index = index;
+        } else {
+            line.dataset.index = Date.now();
+        }
+
+        // Update input names with index
+        const idx = line.dataset.index;
+        line.querySelectorAll('input, select, textarea').forEach(input => {
+            if (input.name) {
+                input.name = input.name.replace('__INDEX__', idx);
+            }
+        });
+
+        // Fill data if provided
+        if (data) {
+            Object.entries(data).forEach(([key, value]) => {
+                const input = line.querySelector(`[name*="${key}"]`);
+                if (input) input.value = value;
+            });
+            this.calculateLineTotal(line);
+        }
+
+        container.appendChild(clone);
+
+        // Focus first input
+        const firstInput = line.querySelector('input:not([type="hidden"])');
+        firstInput?.focus();
+    },
+
+    /**
+     * Remove line
+     * @param {HTMLElement} line - Line element
+     */
+    removeLine(line) {
+        const container = line.parentNode;
+        const lines = container.querySelectorAll('[data-line]');
+
+        if (lines.length <= 1) {
+            // Clear instead of remove
+            line.querySelectorAll('input, select').forEach(input => {
+                if (input.type !== 'hidden') input.value = '';
+            });
+            this.calculateLineTotal(line);
+        } else {
+            line.remove();
+        }
+
+        this.calculateTotals(line.closest('form'));
+    },
+
+    /**
+     * Duplicate line
+     * @param {HTMLElement} line - Line element
+     * @param {HTMLElement} container - Container element
+     * @param {HTMLTemplateElement} template - Template element
+     */
+    duplicateLine(line, container, template) {
+        const data = {};
+        line.querySelectorAll('input, select').forEach(input => {
+            const match = input.name.match(/lines\[(\d+)\]\[(\w+)\]/);
+            if (match) data[match[2]] = input.value;
+        });
+        this.addLine(container, template, data);
+        this.calculateTotals(line.closest('form'));
+    },
+
+    /**
+     * Calculate line total
+     * @param {HTMLElement} line - Line element
+     */
+    calculateLineTotal(line) {
+        const qty = parseFloat(line.querySelector('[data-qty]')?.value) || 0;
+        const price = parseFloat(line.querySelector('[data-price]')?.value) || 0;
+        const discount = parseFloat(line.querySelector('[data-discount]')?.value) || 0;
+
+        const subtotal = qty * price;
+        const discountAmount = subtotal * (discount / 100);
+        const total = subtotal - discountAmount;
+
+        const totalEl = line.querySelector('[data-line-total]');
+        if (totalEl) {
+            totalEl.textContent = Format.currency(total);
+            totalEl.dataset.value = total;
+        }
+
+        const subtotalEl = line.querySelector('[data-line-subtotal]');
+        if (subtotalEl) {
+            subtotalEl.textContent = Format.currency(subtotal);
+        }
+    },
+
+    /**
+     * Calculate form totals
+     * @param {HTMLFormElement} form - Form element
+     */
+    calculateTotals(form) {
+        const lines = form.querySelectorAll('[data-line]');
+        let subtotal = 0;
+        let totalDiscount = 0;
+
+        lines.forEach(line => {
+            const qty = parseFloat(line.querySelector('[data-qty]')?.value) || 0;
+            const price = parseFloat(line.querySelector('[data-price]')?.value) || 0;
+            const discount = parseFloat(line.querySelector('[data-discount]')?.value) || 0;
+
+            const lineSubtotal = qty * price;
+            const lineDiscount = lineSubtotal * (discount / 100);
+
+            subtotal += lineSubtotal;
+            totalDiscount += lineDiscount;
+        });
+
+        const globalDiscount = parseFloat(form.querySelector('[data-global-discount]')?.value) || 0;
+        const globalDiscountAmount = (subtotal - totalDiscount) * (globalDiscount / 100);
+
+        const taxRate = parseFloat(form.querySelector('[data-tax-rate]')?.value) || 0;
+        const taxableAmount = subtotal - totalDiscount - globalDiscountAmount;
+        const taxAmount = taxableAmount * (taxRate / 100);
+        const grandTotal = taxableAmount + taxAmount;
+
+        // Update display
+        const updateEl = (selector, value) => {
+            const el = form.querySelector(selector);
+            if (el) el.textContent = Format.currency(value);
+        };
+
+        updateEl('[data-subtotal]', subtotal);
+        updateEl('[data-total-discount]', totalDiscount + globalDiscountAmount);
+        updateEl('[data-tax-amount]', taxAmount);
+        updateEl('[data-grand-total]', grandTotal);
+
+        // Update hidden inputs
+        const subtotalInput = form.querySelector('[name="subtotal"]');
+        const totalDiscountInput = form.querySelector('[name="total_discount"]');
+        const taxAmountInput = form.querySelector('[name="tax_amount"]');
+        const grandTotalInput = form.querySelector('[name="grand_total"]');
+
+        if (subtotalInput) subtotalInput.value = subtotal.toFixed(2);
+        if (totalDiscountInput) totalDiscountInput.value = (totalDiscount + globalDiscountAmount).toFixed(2);
+        if (taxAmountInput) taxAmountInput.value = taxAmount.toFixed(2);
+        if (grandTotalInput) grandTotalInput.value = grandTotal.toFixed(2);
+    },
+
+    /**
+     * Initialize payment methods
+     * @param {HTMLFormElement} form - Form element
+     */
+    initPaymentMethods(form) {
+        const container = form.querySelector('[data-payments-container]');
+        const addBtn = form.querySelector('[data-add-payment]');
+        const template = form.querySelector('[data-payment-template]');
+        const grandTotal = parseFloat(form.querySelector('[name="grand_total"]')?.value) || 0;
+
+        if (!container || !addBtn || !template) return;
+
+        let paidTotal = 0;
+
+        const updateRemaining = () => {
+            const remaining = grandTotal - paidTotal;
+            const remainingEl = form.querySelector('[data-remaining]');
+            const remainingInput = form.querySelector('[name="remaining"]');
+            if (remainingEl) remainingEl.textContent = Format.currency(remaining);
+            if (remainingInput) remainingInput.value = remaining.toFixed(2);
+
+            // Enable/disable validate button
+            const validateBtn = form.querySelector('[data-validate-vente]');
+            if (validateBtn) {
+                validateBtn.disabled = remaining > 0.01;
+            }
+        };
+
+        addBtn.addEventListener('click', () => {
+            const clone = template.content.cloneNode(true);
+            const payment = clone.querySelector('[data-payment]');
+            payment.dataset.index = Date.now();
+
+            // Update names
+            payment.querySelectorAll('input, select').forEach(input => {
+                if (input.name) {
+                    input.name = input.name.replace('__INDEX__', payment.dataset.index);
+                }
+            });
+
+            container.appendChild(clone);
+
+            // Focus amount
+            payment.querySelector('[data-amount]')?.focus();
+        });
+
+        container.addEventListener('input', (e) => {
+            if (!e.target.matches('[data-amount]')) return;
+
+            paidTotal = 0;
+            container.querySelectorAll('[data-amount]').forEach(input => {
+                paidTotal += parseFloat(input.value) || 0;
+            });
+
+            updateRemaining();
+        });
+
+        container.addEventListener('click', (e) => {
+            if (e.target.closest('[data-remove-payment]')) {
+                const payment = e.target.closest('[data-payment]');
+                payment.remove();
+
+                paidTotal = 0;
+                container.querySelectorAll('[data-amount]').forEach(input => {
+                    paidTotal += parseFloat(input.value) || 0;
+                });
+                updateRemaining();
+            }
+        });
+
+        // Quick payment buttons
+        form.querySelectorAll('[data-quick-payment]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const amount = parseFloat(btn.dataset.amount) || 0;
+                const method = btn.dataset.method;
+
+                const payment = container.querySelector('[data-payment]') || template.content.cloneNode(true).querySelector('[data-payment]');
+                if (!payment.parentNode) {
+                    container.appendChild(payment);
+                }
+
+                const amountEl = payment.querySelector('[data-amount]');
+                const methodEl = payment.querySelector('[data-method]');
+                if (amountEl) amountEl.value = amount;
+                if (methodEl) methodEl.value = method;
+                if (amountEl) amountEl.dispatchEvent(new Event('input'));
+            });
+        });
+
+        updateRemaining();
+    },
+
+    /**
+     * Initialize form validation
+     * @param {HTMLFormElement} form - Form element
+     */
+    initFormValidation(form) {
+        form.addEventListener('submit', (e) => {
+            // Check at least one line item
+            const lines = form.querySelectorAll('[data-line]');
+            const hasLines = Array.from(lines).some(line => {
+                const qty = parseFloat(line.querySelector('[data-qty]')?.value) || 0;
+                const productId = line.querySelector('[name*="product_id"]')?.value;
+                return qty > 0 && productId;
+            });
+
+            if (!hasLines) {
+                e.preventDefault();
+                Toast.error('Veuillez ajouter au moins un article');
+                return;
+            }
+
+            // Check client
+            const clientId = form.querySelector('[name="client_id"]')?.value;
+            if (!clientId && form.dataset.requireClient !== 'false') {
+                e.preventDefault();
+                Toast.error('Veuillez sélectionner un client');
+                return;
+            }
+
+            // Check payment for validation
+            const validateBtn = e.submitter;
+            if (validateBtn?.dataset.validate === 'true') {
+                const remaining = parseFloat(form.querySelector('[name="remaining"]')?.value) || 0;
+                if (remaining > 0.01) {
+                    e.preventDefault();
+                    Toast.error('Le paiement ne couvre pas le total');
+                    return;
+                }
+            }
+        });
+    },
+
+    /**
+     * Initialize keyboard shortcuts
+     * @param {HTMLFormElement} form - Form element
+     */
+    initKeyboardShortcuts(form) {
+        document.addEventListener('keydown', (e) => {
+            // Alt+N = New line
+            if (e.altKey && e.key === 'n') {
+                e.preventDefault();
+                form.querySelector('[data-add-line]')?.click();
+            }
+
+            // Alt+S = Save
+            if (e.altKey && e.key === 's') {
+                e.preventDefault();
+                form.querySelector('button[type="submit"]')?.click();
+            }
+
+            // Alt+P = Print (on show page)
+            if (e.altKey && e.key === 'p') {
+                const printBtn = document.querySelector('[data-print-invoice]');
+                if (printBtn) {
+                    e.preventDefault();
+                    printBtn.click();
+                }
+            }
+        });
+    },
+
+    /**
+     * Search products for line item
+     * @param {HTMLInputElement} input - Search input
+     */
+    async searchProducts(input) {
+        const query = input.value.trim();
+        if (query.length < 2) return;
+
+        const cacheKey = `products_${query}`;
+        if (this.productCache.has(cacheKey)) {
+            this.renderProductSuggestions(input, this.productCache.get(cacheKey));
+            return;
+        }
+
+        try {
+            const response = await fetch(`/produits/search?q=${encodeURIComponent(query)}&stock=true`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+
+            if (response.ok) {
+                const products = await response.json();
+                this.productCache.set(cacheKey, products);
+                this.renderProductSuggestions(input, products);
+            }
+        } catch (error) {
+            console.error('Product search error:', error);
+        }
+    },
+
+    /**
+     * Render product suggestions
+     * @param {HTMLInputElement} input - Search input
+     * @param {Array} products - Product list
+     */
+    renderProductSuggestions(input, products) {
+        const line = input.closest('[data-line]');
+        let dropdown = line.querySelector('.product-suggestions');
+
+        if (!dropdown) {
+            dropdown = document.createElement('div');
+            dropdown.className = 'product-suggestions absolute z-50 w-full bg-white rounded-lg shadow-lg border border-gray-200 mt-1 max-h-60 overflow-auto hidden';
+            input.parentNode.style.position = 'relative';
+            input.parentNode.appendChild(dropdown);
+        }
+
+        if (!products.length) {
+            dropdown.classList.add('hidden');
+            return;
+        }
+
+        dropdown.innerHTML = products.map(product => `
+            <button type="button" class="w-full text-left px-3 py-2 hover:bg-gray-50 border-b border-gray-100 last:border-0" data-product-select='${JSON.stringify(product)}'>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="font-medium">${this.escapeHtml(product.nom)}</div>
+                        <div class="text-sm text-gray-500">${this.escapeHtml(product.reference || '')} - Stock: ${product.stock_disponible || 0} ${product.unite?.symbole || ''}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-medium text-green-600">${Format.currency(product.prix_vente)}</div>
+                    </div>
+                </div>
+            </button>
+        `).join('');
+
+        dropdown.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.selectProduct(line, JSON.parse(btn.dataset.productSelect));
+                dropdown.classList.add('hidden');
+            });
+        });
+
+        dropdown.classList.remove('hidden');
+    },
+
+    /**
+     * Select product for line
+     * @param {HTMLElement} line - Line element
+     * @param {Object} product - Product data
+     */
+    selectProduct(line, product) {
+        const productIdEl = line.querySelector('[name*="product_id"]');
+        const productSearchEl = line.querySelector('[data-product-search]');
+        const priceEl = line.querySelector('[data-price]');
+        const stockAvailableEl = line.querySelector('[data-stock-available]');
+        const qtyEl = line.querySelector('[data-qty]');
+
+        if (productIdEl) productIdEl.value = product.id;
+        if (productSearchEl) productSearchEl.value = product.nom;
+        if (priceEl) priceEl.value = product.prix_vente;
+        if (stockAvailableEl) stockAvailableEl.textContent = `Stock: ${product.stock_disponible || 0}`;
+
+        // Trigger calculations
+        if (qtyEl) {
+            qtyEl.dispatchEvent(new Event('input'));
+            qtyEl.focus();
+        }
+    },
+
+    /**
+     * Initialize show page (view vente)
+     */
+    initShowPage() {
+        const container = document.getElementById('vente-show');
+        if (!container) return;
+
+        // Print button
+        container.querySelector('[data-print]')?.addEventListener('click', () => {
+            this.printInvoice(container.dataset.venteId);
+        });
+
+        // Duplicate button
+        container.querySelector('[data-duplicate]')?.addEventListener('click', () => {
+            this.duplicateVente(container.dataset.venteId);
+        });
+
+        // Cancel button
+        container.querySelector('[data-cancel]')?.addEventListener('click', async () => {
+            const reason = await Confirm.withInput(
+                'Annuler cette vente',
+                { label: 'Motif d\'annulation', required: true }
+            );
+
+            if (reason.confirmed) {
+                await this.cancelVente(container.dataset.venteId, reason.value);
+            }
+        });
+
+        // Validate button
+        container.querySelector('[data-validate]')?.addEventListener('click', async () => {
+            if (await Confirm.ask('Valider cette vente ?')) {
+                await this.validateVente(container.dataset.venteId);
+            }
+        });
+
+        // Payment modal
+        container.querySelector('[data-add-payment]')?.addEventListener('click', () => {
+            this.openPaymentModal(container.dataset.venteId);
+        });
+    },
+
+    /**
+     * Initialize print page
+     */
+    initPrintPage() {
+        const printBtn = document.getElementById('print-invoice');
+        if (printBtn) {
+            printBtn.addEventListener('click', () => window.print());
+        }
+
+        // Auto-print if requested
+        if (window.location.search.includes('auto_print=1')) {
+            setTimeout(() => window.print(), 500);
+        }
+    },
+
+    /**
+     * Print invoice
+     * @param {string} venteId - Vente ID
+     */
+    printInvoice(venteId) {
+        window.open(`/ventes/${venteId}/print`, '_blank');
+    },
+
+    /**
+     * Duplicate vente
+     * @param {string} venteId - Vente ID
+     */
+    duplicateVente(venteId) {
+        window.location.href = `/ventes/create?duplicate=${venteId}`;
+    },
+
+    /**
+     * Cancel vente
+     * @param {string} venteId - Vente ID
+     * @param {string} reason - Cancellation reason
+     */
+    async cancelVente(venteId, reason) {
+        try {
+            const response = await fetch(`/ventes/${venteId}/cancel`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ reason }),
+            });
+
+            if (response.ok) {
+                Toast.success('Vente annulée');
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                Toast.error('Erreur lors de l\'annulation');
+            }
+        } catch (error) {
+            Toast.error('Erreur de connexion');
+        }
+    },
+
+    /**
+     * Validate vente
+     * @param {string} venteId - Vente ID
+     */
+    async validateVente(venteId) {
+        try {
+            const response = await fetch(`/ventes/${venteId}/validate`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+
+            if (response.ok) {
+                Toast.success('Vente validée');
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                Toast.error('Erreur lors de la validation');
+            }
+        } catch (error) {
+            Toast.error('Erreur de connexion');
+        }
+    },
+
+    /**
+     * Open payment modal
+     * @param {string} venteId - Vente ID
+     */
+    openPaymentModal(venteId) {
+        Modal.show({
+            title: 'Enregistrer un paiement',
+            url: `/ventes/${venteId}/payments/create?modal=1`,
+            size: 'md',
+            onConfirm: () => window.location.reload(),
+        });
+    },
+
+    /**
+     * Escape HTML
+     * @param {string} text - Text to escape
+     * @returns {string}
+     */
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    },
+};
+
+// Debounce helper
+function debounce(fn, delay) {
+    let timer;
+    return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+    };
+}
+
+// Initialize on DOM ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => Ventes.init());
+} else {
+    Ventes.init();
+}
+
+// Export for global access
+window.Ventes = Ventes;
+
+export default Ventes;
+=== app\Models\ModePaiement.php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ModePaiement extends Model
+{
+    use HasFactory;
+
+    protected $table = 'modes_paiement';
+
+    protected $fillable = [
+        'boutique_id', 'nom', 'code', 'type', 'actif', 'frais_taux', 'description'
+    ];
+
+    protected $casts = [
+        'actif' => 'boolean',
+        'frais_taux' => 'decimal:2',
+    ];
+
+    public function boutique()
+    {
+        return $this->belongsTo(Boutique::class);
+    }
+
+    public function ventes()
+    {
+        return $this->hasMany(Vente::class, 'mode_paiement');
+    }
+
+    public function paiementsFournisseur()
+    {
+        return $this->hasMany(PaiementFournisseur::class, 'mode');
+    }
+}
+=== app\Models\Produit.php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Produit extends Model
+{
+    use HasFactory;
+
+    protected $table = 'produits';
+
+    protected $fillable = [
+        'boutique_id', 'categorie_id', 'marque_id', 'code', 'nom',
+        'description', 'unite', 'prix_achat', 'prix_vente', 'prix_vente_ttc',
+        'tva_taux', 'seuil_alerte', 'stock_max', 'code_barre', 'image',
+        'actif', 'gerez_stock'
+    ];
+
+    protected $casts = [
+        'prix_achat' => 'decimal:2',
+        'prix_vente' => 'decimal:2',
+        'prix_vente_ttc' => 'decimal:2',
+        'tva_taux' => 'decimal:2',
+        'seuil_alerte' => 'integer',
+        'stock_max' => 'integer',
+        'actif' => 'boolean',
+        'gerez_stock' => 'boolean',
+    ];
+
+    public function boutique()
+    {
+        return $this->belongsTo(Boutique::class);
+    }
+
+    public function categorie()
+    {
+        return $this->belongsTo(Categorie::class, 'categorie_id');
+    }
+
+    public function marque()
+    {
+        return $this->belongsTo(Marque::class, 'marque_id');
+    }
+
+    public function stocks()
+    {
+        return $this->hasMany(Stock::class);
+    }
+
+    public function stockPourBoutique($boutiqueId)
+    {
+        return $this->stocks()->where('boutique_id', $boutiqueId)->first();
+    }
+
+    public function mouvements()
+    {
+        return $this->hasMany(MouvementStock::class);
+    }
+
+    public function lignesVente()
+    {
+        return $this->hasMany(VenteLigne::class);
+    }
+
+    public function lignesCommande()
+    {
+        return $this->hasMany(BonCommandeLigne::class);
+    }
+
+    public function unite()
+    {
+        return $this->belongsTo(Unite::class, 'unite', 'symbole');
+    }
+}
+=== app\Models\CreditClient.php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class CreditClient extends Model
+{
+    use HasFactory;
+
+    protected $table = 'credits_clients';
+
+    protected $fillable = [
+        'boutique_id', 'client_id', 'vente_id', 'montant_initial',
+        'montant_restant', 'date_echeance', 'statut', 'notes'
+    ];
+
+    protected $casts = [
+        'montant_initial' => 'decimal:2',
+        'montant_restant' => 'decimal:2',
+        'date_echeance' => 'date',
+    ];
+
+    public function boutique()
+    {
+        return $this->belongsTo(Boutique::class);
+    }
+
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function vente()
+    {
+        return $this->belongsTo(Vente::class);
+    }
+}
+=== database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        // 1. Rename table familles to categories
+        if (Schema::hasTable('familles') && !Schema::hasTable('categories')) {
+            Schema::rename('familles', 'categories');
+        }
+
+        // 2. Rename famille_id to categorie_id in produits table if needed
+        if (Schema::hasColumn('produits', 'famille_id') && !Schema::hasColumn('produits', 'categorie_id')) {
+            Schema::table('produits', function (Blueprint $table) {
+                // Drop foreign key if exists (Laravel naming convention)
+                $table->dropForeign(['famille_id']);
+                $table->renameColumn('famille_id', 'categorie_id');
+            });
+            // Re-add foreign key constraint pointing to categories
+            Schema::table('produits', function (Blueprint $table) {
+                $table->foreign('categorie_id')->references('id')->on('categories')->nullOnDelete();
+            });
+        }
+
+        // 3. Add missing tables
+        if (!Schema::hasTable('marques')) {
+            Schema::create('marques', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+                $table->string('nom');
+                $table->text('description')->nullable();
+                $table->string('code')->nullable();
+                $table->boolean('actif')->default(true);
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('unites')) {
+            Schema::create('unites', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+                $table->string('nom');
+                $table->string('symbole');
+                $table->text('description')->nullable();
+                $table->boolean('actif')->default(true);
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('modes_paiement')) {
+            Schema::create('modes_paiement', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+                $table->string('nom');
+                $table->string('code')->nullable();
+                $table->string('type')->default('especes');
+                $table->decimal('frais_taux', 5, 2)->default(0);
+                $table->boolean('actif')->default(true);
+                $table->text('description')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('depense_categories')) {
+            Schema::create('depense_categories', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+                $table->string('nom');
+                $table->string('code')->nullable();
+                $table->text('description')->nullable();
+                $table->boolean('actif')->default(true);
+                $table->timestamps();
+            });
+        }
+
+        // 4. Add marque_id to produits if missing
+        if (!Schema::hasColumn('produits', 'marque_id')) {
+            Schema::table('produits', function (Blueprint $table) {
+                $table->foreignId('marque_id')->nullable()->after('categorie_id')->constrained('marques')->nullOnDelete();
+            });
+        }
+
+        // 5. Add categorie_id to depenses if missing
+        if (!Schema::hasColumn('depenses', 'categorie_id')) {
+            Schema::table('depenses', function (Blueprint $table) {
+                $table->foreignId('categorie_id')->nullable()->after('user_id')->constrained('depense_categories')->nullOnDelete();
+            });
+        }
+    }
+
+    public function down(): void
+    {
+        if (Schema::hasColumn('depenses', 'categorie_id')) {
+            Schema::table('depenses', function (Blueprint $table) {
+                $table->dropForeign(['categorie_id']);
+                $table->dropColumn('categorie_id');
+            });
+        }
+
+        if (Schema::hasColumn('produits', 'marque_id')) {
+            Schema::table('produits', function (Blueprint $table) {
+                $table->dropForeign(['marque_id']);
+                $table->dropColumn('marque_id');
+            });
+        }
+
+        Schema::dropIfExists('depense_categories');
+        Schema::dropIfExists('modes_paiement');
+        Schema::dropIfExists('unites');
+        Schema::dropIfExists('marques');
+
+               if (Schema::hasTable('categories') && !Schema::hasTable('familles')) {
+            Schema::rename('categories', 'familles');
+        }
+
+        if (Schema::hasColumn('produits', 'categorie_id')) {
+            Schema::table('produits', function (Blueprint $table) {
+                $table->dropForeign(['categorie_id']);
+                $table->renameColumn('categorie_id', 'famille_id');
+                $table->foreign('famille_id')->references('id')->on('familles')->nullOnDelete();
+            });
+        }
+    }
+};
+=== TABLE credits_clients
+        Schema::create('credits_clients', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('client_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('vente_id')->nullable()->constrained()->nullOnDelete();
+            $table->decimal('montant_initial', 15, 2);
+            $table->decimal('montant_restant', 15, 2);
+            $table->date('date_echeance')->nullable();
+            $table->string('statut')->default('en_cours'); // en_cours, solde, en_retard, annule
+            $table->text('notes')->nullable();
+            $table->timestamps();
+        });
+
+        // Crédits fournisseurs
+=== ROUTES
+    // VENTES / FACTURES
+    Route::prefix('ventes')->name('ventes.')->group(function () {
+        Route::get('/ventes', [RapportController::class, 'ventes'])->name('ventes');
+        Route::get('/produits/search', [ProduitController::class, 'search'])->name('produits.search');
+        Route::get('/clients/search', [ClientController::class, 'search'])->name('clients.search');
+        Route::get('/stats/ventes', [VenteController::class, 'quickStats'])->name('stats.ventes');
