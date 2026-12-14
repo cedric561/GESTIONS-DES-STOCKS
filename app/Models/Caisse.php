@@ -34,4 +34,17 @@ class Caisse extends Model
     {
         return $this->sessions()->where('statut', 'ouverte')->latest('date_ouverture')->first();
     }
+
+    public function sessionActuelle()
+    {
+        return $this->hasOne(CaisseSession::class)->where('statut', 'ouverte')->latest('date_ouverture');
+    }
+
+    public function utilisateur()
+    {
+        // L'utilisateur actuel de la caisse via la session ouverte
+        return $this->hasOneThrough(User::class, CaisseSession::class, 'caisse_id', 'id', 'id', 'user_id')
+            ->where('caisse_sessions.statut', 'ouverte')
+            ->latest('caisse_sessions.date_ouverture');
+    }
 }

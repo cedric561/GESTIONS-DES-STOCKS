@@ -17,19 +17,19 @@ class DashboardController extends Controller
 
         // Sales today
         $ventesJour = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->whereDate('date_vente', Carbon::today())
             ->sum('total_ttc');
 
         // Sales this month
         $ventesMois = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->whereBetween('date_vente', [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()])
             ->sum('total_ttc');
 
         // Stock value
         $valeurStock = DB::table('stocks')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('stocks.boutique_id', $boutiqueId))
             ->join('produits', 'stocks.produit_id', '=', 'produits.id')
             ->sum(DB::raw('stocks.quantite * produits.prix_achat'));
 
@@ -42,13 +42,14 @@ class DashboardController extends Controller
 
         // Pending invoices (draft or awaiting)
         $facturesEnAttente = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->whereIn('statut', ['brouillon', 'en_attente'])
             ->count();
 
         // Cash register status
         $caisseOuverte = DB::table('caisse_sessions')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->join('caisses', 'caisse_sessions.caisse_id', '=', 'caisses.id')
+            ->when($boutiqueId, fn($q) => $q->where('caisses.boutique_id', $boutiqueId))
             ->whereNull('date_fermeture')
             ->exists();
 
@@ -59,7 +60,7 @@ class DashboardController extends Controller
             $date = Carbon::today()->subDays($i);
             $salesChartLabels[] = $date->format('D');
             $total = DB::table('ventes')
-                ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+                ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
                 ->whereDate('date_vente', $date)
                 ->sum('total_ttc');
             $salesChartData[] = (float) $total;
@@ -89,7 +90,7 @@ class DashboardController extends Controller
 
         // Recent sales
         $recentSales = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->join('clients', 'ventes.client_id', '=', 'clients.id')
             ->select('ventes.*', 'clients.nom as client_nom')
             ->orderByDesc('ventes.created_at')
@@ -121,17 +122,17 @@ class DashboardController extends Controller
         $boutiqueId = session('boutique_id');
 
         $ventesJour = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->whereDate('date_vente', Carbon::today())
             ->sum('total_ttc');
 
         $ventesMois = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->whereBetween('date_vente', [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()])
             ->sum('total_ttc');
 
         $valeurStock = DB::table('stocks')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('stocks.boutique_id', $boutiqueId))
             ->join('produits', 'stocks.produit_id', '=', 'produits.id')
             ->sum(DB::raw('stocks.quantite * produits.prix_achat'));
 
@@ -142,12 +143,13 @@ class DashboardController extends Controller
             ->count();
 
         $facturesEnAttente = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->whereIn('statut', ['brouillon', 'en_attente'])
             ->count();
 
         $caisseOuverte = DB::table('caisse_sessions')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->join('caisses', 'caisse_sessions.caisse_id', '=', 'caisses.id')
+            ->when($boutiqueId, fn($q) => $q->where('caisses.boutique_id', $boutiqueId))
             ->whereNull('date_fermeture')
             ->exists();
 
@@ -170,7 +172,7 @@ class DashboardController extends Controller
         $limit = $request->get('limit', 10);
 
         $recentSales = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->join('clients', 'ventes.client_id', '=', 'clients.id')
             ->select('ventes.*', 'clients.nom as client_nom')
             ->orderByDesc('ventes.created_at')
@@ -196,7 +198,7 @@ class DashboardController extends Controller
             $date = Carbon::today()->subDays($i);
             $salesChartLabels[] = $date->format('D');
             $total = DB::table('ventes')
-                ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+                ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
                 ->whereDate('date_vente', $date)
                 ->sum('total_ttc');
             $salesChartData[] = (float) $total;
@@ -226,7 +228,7 @@ class DashboardController extends Controller
 
         // Recent sales
         $recentSales = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->join('clients', 'ventes.client_id', '=', 'clients.id')
             ->select('ventes.*', 'clients.nom as client_nom')
             ->orderByDesc('ventes.created_at')
@@ -277,7 +279,7 @@ class DashboardController extends Controller
 
         // Pending invoices
         $pendingInvoices = DB::table('ventes')
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
             ->whereIn('statut', ['brouillon', 'en_attente'])
             ->select('id', 'numero', 'total_ttc', 'created_at')
             ->orderByDesc('created_at')

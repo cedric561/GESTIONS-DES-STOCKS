@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\MouvementStock;
+use App\Models\Stock;
+use App\Models\Boutique;
 
 class MouvementStockController extends Controller
 {
@@ -23,7 +25,20 @@ class MouvementStockController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('mouvements-stock.index', compact('mouvements'));
+        return view('stock.mouvements', compact('mouvements'));
+    }
+
+    /**
+     * Show the form for creating a new stock movement.
+     */
+    public function create()
+    {
+        $boutiques = Boutique::where('statut', 'actif')->get();
+        $stocks = Stock::with('produit', 'boutique')
+            ->whereHas('boutique', fn($q) => $q->where('statut', 'actif'))
+            ->get();
+
+        return view('stock.mouvements-create', compact('boutiques', 'stocks'));
     }
 
     /**
@@ -32,6 +47,6 @@ class MouvementStockController extends Controller
     public function show(MouvementStock $mouvementStock)
     {
         $mouvementStock->load(['stock.boutique', 'stock.produit', 'utilisateur', 'reference']);
-        return view('mouvements-stock.show', compact('mouvementStock'));
+        return view('stock.mouvements', compact('mouvementStock'));
     }
 }

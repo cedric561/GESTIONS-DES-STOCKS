@@ -33,7 +33,8 @@ class VenteController extends Controller
      */
     public function create()
     {
-        return view('ventes.create');
+        $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
+        return view('ventes.create', compact('boutiques'));
     }
 
     /**

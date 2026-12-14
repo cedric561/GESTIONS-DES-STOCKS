@@ -47,6 +47,7 @@ class StoreFournisseurRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
+            'boutique_id' => $this->input('boutique_id') ?: session('boutique_id') ?: $this->user()->boutique_id,
             'code' => $this->input('code') ?? 'FOU-'.str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT),
             'encours_max' => $this->input('encours_max') ?? 0,
             'statut' => $this->input('statut', 'actif'),

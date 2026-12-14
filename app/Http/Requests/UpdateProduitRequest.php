@@ -14,22 +14,23 @@ class UpdateProduitRequest extends FormRequest
 
     public function rules(): array
     {
-        $produitId = $this->route('produit')->id ?? null;
+        $produit = $this->route('produit');
+        $boutiqueId = $produit->boutique_id;
 
         return [
-            'categorie_id' => ['nullable', 'exists:categories,id,boutique_id,' . auth()->user()->boutique_id],
-            'marque_id' => ['nullable', 'exists:marques,id,boutique_id,' . auth()->user()->boutique_id],
-            'code' => ['required', 'string', 'max:50', Rule::unique('produits', 'code')->where('boutique_id', auth()->user()->boutique_id)->ignore($produitId)],
+            'categorie_id' => ['nullable', Rule::exists('categories', 'id')->where('boutique_id', $boutiqueId)],
+            'marque_id' => ['nullable', Rule::exists('marques', 'id')->where('boutique_id', $boutiqueId)],
+            'code' => ['required', 'string', 'max:50', Rule::unique('produits', 'code')->ignore($produit->id)],
             'nom' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'unite' => ['required', 'string', 'max:20', Rule::exists('unites', 'symbole')->where('boutique_id', auth()->user()->boutique_id)->where('actif', true)],
+            'unite' => ['required', 'string', 'max:20', Rule::exists('unites', 'symbole')->where('boutique_id', $boutiqueId)->where('actif', true)],
             'prix_achat' => ['required', 'numeric', 'min:0'],
             'prix_vente' => ['required', 'numeric', 'min:0'],
             'prix_vente_ttc' => ['nullable', 'numeric', 'min:0'],
             'tva_taux' => ['required', 'numeric', 'min:0', 'max:100'],
             'seuil_alerte' => ['nullable', 'integer', 'min:0'],
             'stock_max' => ['nullable', 'integer', 'min:0'],
-            'code_barre' => ['nullable', 'string', 'max:100', Rule::unique('produits', 'code_barre')->where('boutique_id', auth()->user()->boutique_id)->ignore($produitId)],
+            'code_barre' => ['nullable', 'string', 'max:100', Rule::unique('produits', 'code_barre')->ignore($produit->id)],
             'image' => ['nullable', 'image', 'max:2048'],
             'actif' => ['boolean'],
             'gerez_stock' => ['boolean'],

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateVenteRequest extends FormRequest
 {
@@ -13,31 +14,33 @@ class UpdateVenteRequest extends FormRequest
 
     public function rules(): array
     {
-        $venteId = $this->route('vente')?->id ?? $this->route('id');
+        $boutiqueId = $this->route('vente')->boutique_id;
 
         return [
-            'client_id' => ['required', 'exists:clients,id,boutique_id,' . auth()->user()->boutique_id],
+            'client_id' => ['required', Rule::exists('clients', 'id')->where('boutique_id', $boutiqueId)],
             'date_vente' => ['required', 'date'],
-            'statut' => ['required', 'in:brouillon,en_attente,validee,annulee'],
+            // La validation et l'annulation passent par leurs propres routes (stock).
+            'statut' => ['required', 'in:brouillon,en_attente'],
             'lignes' => ['required', 'array', 'min:1'],
-            'lignes.*.produit_id' => ['required', 'exists:produits,id,boutique_id,' . auth()->user()->boutique_id],
+            'lignes.*.produit_id' => ['required', Rule::exists('produits', 'id')->where('boutique_id', $boutiqueId)],
             'lignes.*.quantite' => ['required', 'numeric', 'min:0.01'],
-            'lignes.*.prix_unitaire' => ['required', 'numeric', 'min:0'],
+            'lignes.*.prix_unitaire_ht' => ['required', 'numeric', 'min:0'],
             'lignes.*.remise' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'subtotal' => ['required', 'numeric', 'min:0'],
             'total_discount' => ['required', 'numeric', 'min:0'],
             'tax_amount' => ['required', 'numeric', 'min:0'],
             'grand_total' => ['required', 'numeric', 'min:0'],
             'paiements' => ['nullable', 'array'],
-            'paiements.*.mode_paiement_id' => ['required', 'exists:mode_paiements,id,boutique_id,' . auth()->user()->boutique_id],
+            'paiements.*.mode_paiement_id' => ['required', Rule::exists('modes_paiement', 'id')->where('boutique_id', $boutiqueId)],
             'paiements.*.montant' => ['required', 'numeric', 'min:0.01'],
         ];
     }
 
     protected function prepareForValidation(): void
     {
+        // La vente reste dans sa boutique d'origine.
         $this->merge([
-            'boutique_id' => auth()->user()->boutique_id,
+            'boutique_id' => $this->route('vente')->boutique_id,
         ]);
     }
 }

@@ -14,14 +14,16 @@ class StoreProduitRequest extends FormRequest
 
     public function rules(): array
     {
+        $boutiqueId = $this->input('boutique_id');
+
         return [
-            'boutique_id' => ['required', 'integer', 'exists:boutiques,id'],
-            'categorie_id' => ['nullable', 'exists:categories,id,boutique_id'],
-            'marque_id' => ['nullable', 'exists:marques,id,boutique_id'],
+            'boutique_id' => ['required', 'exists:boutiques,id'],
+            'categorie_id' => ['nullable', Rule::exists('categories', 'id')->where('boutique_id', $boutiqueId)],
+            'marque_id' => ['nullable', Rule::exists('marques', 'id')->where('boutique_id', $boutiqueId)],
             'code' => ['required', 'string', 'max:50', Rule::unique('produits', 'code')],
             'nom' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'unite' => ['required', 'string', 'max:20', Rule::exists('unites', 'symbole')->where('boutique_id')],
+            'unite' => ['required', 'string', 'max:20', Rule::exists('unites', 'symbole')->where('boutique_id', $boutiqueId)->where('actif', true)],
             'prix_achat' => ['required', 'numeric', 'min:0'],
             'prix_vente' => ['required', 'numeric', 'min:0'],
             'prix_vente_ttc' => ['nullable', 'numeric', 'min:0'],
@@ -64,6 +66,7 @@ class StoreProduitRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
+            'boutique_id' => $this->input('boutique_id') ?: session('boutique_id') ?: $this->user()?->boutique_id,
             'actif' => $this->boolean('actif', true),
             'gerez_stock' => $this->boolean('gerez_stock', true),
         ]);

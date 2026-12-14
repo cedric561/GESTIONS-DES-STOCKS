@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BoutiqueController;
 use App\Http\Controllers\BoutiqueSwitchController;
+use App\Http\Controllers\MouvementCaisseController;
 use App\Http\Controllers\CaisseController;
 use App\Http\Controllers\CategorieController;
 use App\Http\Controllers\ClientController;
@@ -116,8 +117,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Transferts
         Route::get('/transferts', [StockController::class, 'transferts'])->name('transferts');
-        Route::post('/transferts', [StockController::class, 'createTransfert'])->name('transferts.store');
+        Route::get('/transferts/create', [StockController::class, 'createTransfert'])->name('transferts.create');
+        Route::post('/transferts', [StockController::class, 'storeTransfert'])->name('transferts.store');
+        Route::get('/transferts/{transfert}', [StockController::class, 'showTransfert'])->name('transferts.show');
+        Route::get('/transferts/{transfert}/edit', [StockController::class, 'editTransfert'])->name('transferts.edit');
+        Route::put('/transferts/{transfert}', [StockController::class, 'updateTransfert'])->name('transferts.update');
+        Route::delete('/transferts/{transfert}', [StockController::class, 'destroyTransfert'])->name('transferts.destroy');
+        Route::post('/transferts/{transfert}/expedier', [StockController::class, 'expedierTransfert'])->name('transferts.expedier');
         Route::post('/transferts/{transfert}/recevoir', [StockController::class, 'recevoirTransfert'])->name('transferts.recevoir');
+        Route::post('/transferts/{transfert}/annuler', [StockController::class, 'annulerTransfert'])->name('transferts.annuler');
     });
 
     // ============================================
@@ -125,6 +133,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ============================================
     Route::prefix('reapprovisionnement')->name('reapprovisionnement.')->group(function () {
         Route::get('/', [ReapprovisionnementController::class, 'index'])->name('index');
+        Route::get('/create', [ReapprovisionnementController::class, 'create'])->name('create');
 
         // Bons de commande
         Route::get('/bons-commande', [ReapprovisionnementController::class, 'bonsCommande'])->name('bons-commande.index');
@@ -157,22 +166,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [CaisseController::class, 'index'])->name('index');
         Route::get('/rapport-journalier', [CaisseController::class, 'rapportJournalier'])->name('rapport-journalier');
 
-        // Sessions
+        // Mouvements
         Route::get('/sessions', [SessionCaisseController::class, 'index'])->name('sessions.index');
         Route::get('/sessions/create', [SessionCaisseController::class, 'create'])->name('sessions.create');
         Route::post('/sessions', [SessionCaisseController::class, 'store'])->name('sessions.store');
         Route::get('/sessions/{session}', [SessionCaisseController::class, 'show'])->name('sessions.show');
-        Route::post('/sessions/{session}/fermer', [SessionCaisseController::class, 'fermer'])->name('sessions.fermer');
+        Route::get('/sessions/{session}/fermer', [SessionCaisseController::class, 'fermer'])->name('sessions.fermer');
+        Route::post('/sessions/{session}/fermer', [SessionCaisseController::class, 'forceFermer'])->name('sessions.force-fermer');
         Route::get('/sessions/{session}/cloturer', [SessionCaisseController::class, 'cloturer'])->name('sessions.cloturer');
+        Route::post('/sessions/{session}/cloturer', [SessionCaisseController::class, 'storeCloture'])->name('sessions.store-cloture');
 
         // Mouvements
-        Route::get('/mouvements', [CaisseController::class, 'mouvements'])->name('mouvements.index');
-        Route::get('/mouvements/create', [CaisseController::class, 'createMouvement'])->name('mouvements.create');
-        Route::post('/mouvements', [CaisseController::class, 'storeMouvement'])->name('mouvements.store');
-        Route::get('/mouvements/{mouvement}', [CaisseController::class, 'showMouvement'])->name('mouvements.show');
-        Route::get('/mouvements/{mouvement}/edit', [CaisseController::class, 'editMouvement'])->name('mouvements.edit');
-        Route::put('/mouvements/{mouvement}', [CaisseController::class, 'updateMouvement'])->name('mouvements.update');
-        Route::delete('/mouvements/{mouvement}', [CaisseController::class, 'destroyMouvement'])->name('mouvements.destroy');
+        Route::get('/mouvements', [MouvementCaisseController::class, 'index'])->name('mouvements.index');
+        Route::get('/mouvements/create', [MouvementCaisseController::class, 'create'])->name('mouvements.create');
+        Route::post('/mouvements', [MouvementCaisseController::class, 'store'])->name('mouvements.store');
+        Route::get('/mouvements/{mouvement}', [MouvementCaisseController::class, 'show'])->name('mouvements.show');
+        Route::get('/mouvements/{mouvement}/edit', [MouvementCaisseController::class, 'edit'])->name('mouvements.edit');
+        Route::put('/mouvements/{mouvement}', [MouvementCaisseController::class, 'update'])->name('mouvements.update');
+        Route::delete('/mouvements/{mouvement}', [MouvementCaisseController::class, 'destroy'])->name('mouvements.destroy');
+        Route::get('/{caisse}', [CaisseController::class, 'show'])->name('show');
     });
 
     // ============================================

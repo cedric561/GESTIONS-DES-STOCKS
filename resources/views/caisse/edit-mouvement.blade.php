@@ -1,0 +1,105 @@
+@extends('layouts.app')
+
+@section('title', 'Modifier mouvement #' . $mouvement['id'])
+
+@section('content')
+<div class="p-6 lg:p-8">
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">Modifier le mouvement</h1>
+            <p class="mt-1 text-sm text-gray-600">{{ $caisse->nom }} ({{ $caisse->code }})</p>
+        </div>
+        <a href="{{ route('caisse.mouvements.show', [$caisse, $mouvement['id']]) }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Retour
+        </a>
+    </div>
+
+    <form method="POST" action="{{ route('caisse.mouvements.update', [$caisse, $mouvement['id']]) }}" class="max-w-2xl">
+        @csrf
+        @method('PUT')
+
+        <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations du mouvement</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="type" class="block text-sm font-medium text-gray-700 mb-1">Type de mouvement <span class="text-red-500">*</span></label>
+                    <select name="type" id="type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Sélectionner...</option>
+                        <option value="Vente" @if($mouvement['type'] === 'Vente') selected @endif>Vente (Encaissement)</option>
+                        <option value="Paiement" @if($mouvement['type'] === 'Paiement') selected @endif>Paiement fournisseur (Décaissement)</option>
+                        <option value="Retrait" @if($mouvement['type'] === 'Retrait') selected @endif>Retrait espèces (Décaissement)</option>
+                        <option value="Depot" @if($mouvement['type'] === 'Depot') selected @endif>Dépôt espèces (Encaissement)</option>
+                        <option value="Autre" @if($mouvement['type'] === 'Autre') selected @endif>Autre</option>
+                    </select>
+                    @error('type')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="mode_paiement" class="block text-sm font-medium text-gray-700 mb-1">Mode de paiement</label>
+                    <select name="mode_paiement" id="mode_paiement" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Sélectionner...</option>
+                        <option value="Especes" @if($mouvement['mode_paiement'] === 'Especes') selected @endif>Espèces</option>
+                        <option value="Cheque" @if($mouvement['mode_paiement'] === 'Cheque') selected @endif>Chèque</option>
+                        <option value="Virement" @if($mouvement['mode_paiement'] === 'Virement') selected @endif>Virement</option>
+                        <option value="Mobile" @if($mouvement['mode_paiement'] === 'Mobile') selected @endif>Mobile Money</option>
+                        <option value="Carte" @if($mouvement['mode_paiement'] === 'Carte') selected @endif>Carte bancaire</option>
+                    </select>
+                    @error('mode_paiement')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-2">
+                    <label for="libelle" class="block text-sm font-medium text-gray-700 mb-1">Libellé <span class="text-red-500">*</span></label>
+                    <input type="text" name="libelle" id="libelle" value="{{ $mouvement['libelle'] }}" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    @error('libelle')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="md:col-span-2">
+                    <label for="reference" class="block text-sm font-medium text-gray-700 mb-1">Référence</label>
+                    <input type="text" name="reference" id="reference" value="{{ $mouvement['reference'] }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    @error('reference')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="montant" class="block text-sm font-medium text-gray-700 mb-1">Montant <span class="text-red-500">*</span></label>
+                    <input type="number" name="montant" id="montant" value="{{ $mouvement['montant'] }}" required step="1" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    @error('montant')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="date_mouvement" class="block text-sm font-medium text-gray-700 mb-1">Date du mouvement</label>
+                    <input type="datetime-local" name="date_mouvement" id="date_mouvement" value="{{ \Carbon\Carbon::parse($mouvement['date'])->format('Y-m-d\TH:i') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    @error('date_mouvement')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <a href="{{ route('caisse.mouvements.show', [$caisse, $mouvement['id']]) }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors">
+                Annuler
+            </a>
+            <button type="submit" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Enregistrer les modifications
+            </button>
+        </div>
+    </form>
+</div>
+@endsection
