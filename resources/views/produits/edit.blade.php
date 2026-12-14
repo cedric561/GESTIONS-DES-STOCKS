@@ -19,7 +19,9 @@
     </div>
 
     {{-- Form --}}
-    <form id="produit-form" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-3xl mx-auto">
+    <form id="produit-form" method="POST" action="{{ route('produits.update', $produit->id) }}" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-3xl mx-auto">
+        @csrf
+        @method('PUT')
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations principales</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

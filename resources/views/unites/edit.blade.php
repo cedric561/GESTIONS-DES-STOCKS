@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Modifier l'unité')
+@section('title', "Modifier l'unité")
 
 @section('content')
 <div class="p-6 lg:p-8">
@@ -19,7 +19,9 @@
     </div>
 
     {{-- Form --}}
-    <form id="unite-form" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-xl mx-auto">
+    <form id="unite-form" method="POST" action="{{ route('unites.update', $unite) }}" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-xl mx-auto">
+        @csrf
+        @method('PUT')
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

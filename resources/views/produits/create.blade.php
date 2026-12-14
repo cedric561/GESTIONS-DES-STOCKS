@@ -19,7 +19,8 @@
     </div>
 
     {{-- Form --}}
-    <form id="produit-form" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-3xl mx-auto">
+    <form id="produit-form" action="{{ route('produits.store') }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-3xl mx-auto">
+        @csrf
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations principales</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

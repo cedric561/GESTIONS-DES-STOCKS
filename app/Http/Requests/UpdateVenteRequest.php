@@ -14,7 +14,15 @@ class UpdateVenteRequest extends FormRequest
 
     public function rules(): array
     {
-        $boutiqueId = $this->route('vente')->boutique_id;
+        // Fallback chain: input -> session -> authenticated user -> first active boutique
+        $boutiqueId = $this->input('boutique_id')
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
+
+        // If still null, fall back to first boutique
+        if (!$boutiqueId) {
+            $boutiqueId = \App\Models\Boutique::value('id');
+        }
 
         return [
             'client_id' => ['required', Rule::exists('clients', 'id')->where('boutique_id', $boutiqueId)],

@@ -19,7 +19,10 @@
     </div>
 
     {{-- Form --}}
-    <form id="depense-form" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-3xl mx-auto">
+    <form id="depense-form" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-3xl mx-auto"
+        method="POST" action="{{ route('depenses.store') }}">
+        @csrf
+        @method('POST')
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations de la dépense</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

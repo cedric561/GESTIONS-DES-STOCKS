@@ -37,8 +37,21 @@
                     <h3 class="text-sm font-medium text-yellow-800">Aucune session ouverte</h3>
                     <div class="mt-2 text-sm text-yellow-700">
                         <p>Vous devez ouvrir une session de caisse avant d'enregistrer un mouvement.</p>
-                        <a href="{{ route('caisse.ouvrir', $caisse) }}" class="mt-2 inline-flex items-center px-4 py-2 bg-yellow-600 text-white text-sm font-medium rounded-lg hover:bg-yellow-700 transition-colors">
-                            Ouvrir une session
+                        @if(count($caissesOuvertes) > 0)
+                        <div class="mt-2">
+                            <p class="text-sm text-yellow-700">Voici les caisses qui ont une session ouverte :</p>
+                            <ul class="list-disc pl-5 space-y-1 text-sm text-yellow-700">
+                                @foreach($caissesOuvertes as $c)
+                                    <li><a href="{{ route('caisse.mouvements.create', $c) }}" class="hover text-yellow-300">{{ $c->nom }}</a></li>
+                                @endforeach
+                            </ul>
+                        </div>
+                        @endif
+                        @if(count($caissesOuvertes) === 0)
+                        <p class="mt-2 text-sm text-yellow-700">Aucune caisse n'a de session ouverte pour le moment.</p>
+                        @endif
+                        <a href="{{ route('caisse.mouvements.create') }}" class="mt-2 inline-flex items-center px-4 py-2 bg-yellow-600 text-white text-sm font-medium rounded-lg hover:bg-yellow-700 transition-colors">
+                            Retour au formulaire
                         </a>
                     </div>
                 </div>

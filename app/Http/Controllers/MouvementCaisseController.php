@@ -20,20 +20,23 @@ class MouvementCaisseController extends Controller
             ->latest('id')
             ->paginate(20);
 
-        return view('caisse.mouvements.index', compact('mouvements'));
+        $caisse = null;
+
+        return view('caisse.mouvements.index', compact('mouvements', 'caisse'));
     }
 
     public function create()
     {
         return view('caisse.mouvements.form', [
             'mouvement' => new MouvementCaisse(['date_mouvement' => now()]),
+            'caisse' => null,
             'caisses' => $this->caissesOuvertes(),
         ]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->regles() + [
+        $data = $request->validate($this->regules() + [
             'caisse_id' => ['required', Rule::exists('caisses', 'id')
                 ->where('boutique_id', $this->boutiqueId())
                 ->where('actif', true)],
@@ -63,11 +66,13 @@ class MouvementCaisseController extends Controller
         return redirect()->route('caisse.mouvements.index')->with('success', 'Mouvement enregistré.');
     }
 
-    public function show(MouvementCaisse $mouvement)
+    public function show(Request $request, MouvementCaisse $mouvement)
     {
         $this->verifierBoutique($mouvement);
 
-        return view('caisse.mouvements.show', compact('mouvement'));
+        $caisse = $mouvement->session?->caisse;
+
+        return view('caisse.show-mouvement', compact('caisse', 'mouvement'));
     }
 
     public function edit(MouvementCaisse $mouvement)
@@ -78,7 +83,11 @@ class MouvementCaisseController extends Controller
             return $this->refusSessionFermee();
         }
 
-        return view('caisse.mouvements.form', ['mouvement' => $mouvement, 'caisses' => collect()]);
+        return view('caisse.mouvements.form', [
+            'mouvement' => $mouvement,
+            'caisse' => $mouvement->session?->caisse,
+            'caisses' => collect(), // Not needed for edit
+        ]);
     }
 
     public function update(Request $request, MouvementCaisse $mouvement)
@@ -89,7 +98,9 @@ class MouvementCaisseController extends Controller
             return $this->refusSessionFermee();
         }
 
-        $mouvement->update($request->validate($this->regles()));
+        $validated = $request->validate($this->regules());
+
+        $mouvement->update($validated);
 
         return redirect()->route('caisse.mouvements.index')->with('success', 'Mouvement mis à jour.');
     }
@@ -107,7 +118,7 @@ class MouvementCaisseController extends Controller
         return redirect()->route('caisse.mouvements.index')->with('success', 'Mouvement supprimé.');
     }
 
-    private function regles(): array
+    private function regules(): array
     {
         return [
             'type' => ['required', Rule::in(array_keys(MouvementCaisse::TYPES))],
@@ -120,7 +131,13 @@ class MouvementCaisseController extends Controller
 
     private function boutiqueId(): ?int
     {
-        $id = session('boutique_id') ?: auth()->user()->boutique_id;
+        $id = session('boutique_id') ?: auth()->user()?->boutique_id;
+
+        // If still null, try to get first active boutique as fallback
+        if (!$id) {
+            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
+            $id = $fallbackBoutique?->id;
+        }
 
         return $id ? (int) $id : null;
     }
@@ -136,12 +153,12 @@ class MouvementCaisseController extends Controller
 
     private function verifierBoutique(MouvementCaisse $mouvement): void
     {
-        abort_unless((int) $mouvement->session->caisse->boutique_id === $this->boutiqueId(), 404);
+        abort_unless($mouvement->session && (int) $mouvement->session->caisse->boutique_id === $this->boutiqueId(), 404);
     }
 
     private function sessionOuverte(MouvementCaisse $mouvement): bool
     {
-        return $mouvement->session->statut === 'ouverte';
+        return $mouvement->session && $mouvement->session->statut === 'ouverte';
     }
 
     private function refusSessionFermee()

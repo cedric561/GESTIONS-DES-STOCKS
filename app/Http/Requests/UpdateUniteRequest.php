@@ -14,11 +14,12 @@ class UpdateUniteRequest extends FormRequest
 
     public function rules(): array
     {
-        $uniteId = $this->route('unite')->id ?? null;
+        $unite = $this->route('unite');
+        $boutiqueId = $unite->boutique_id ?? session('boutique_id') ?? $this->user()?->boutique_id;
 
         return [
             'nom' => ['required', 'string', 'max:255'],
-            'symbole' => ['required', 'string', 'max:20', Rule::unique('unites', 'symbole')->where('boutique_id', auth()->user()->boutique_id)->ignore($uniteId)],
+            'symbole' => ['required', 'string', 'max:20', Rule::unique('unites', 'symbole')->where('boutique_id', $boutiqueId)->ignore($unite->id)],
             'description' => ['nullable', 'string'],
             'actif' => ['boolean'],
         ];

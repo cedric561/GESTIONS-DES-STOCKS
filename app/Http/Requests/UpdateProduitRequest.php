@@ -15,7 +15,12 @@ class UpdateProduitRequest extends FormRequest
     public function rules(): array
     {
         $produit = $this->route('produit');
-        $boutiqueId = $produit->boutique_id;
+
+        // Fallback chain: route model -> input -> session -> authenticated user -> first boutique
+        $boutiqueId = $produit->boutique_id
+            ?? $this->input('boutique_id')
+            ?? session('boutique_id')
+            ?? $this->user()?->boutique_id;
 
         return [
             'categorie_id' => ['nullable', Rule::exists('categories', 'id')->where('boutique_id', $boutiqueId)],
@@ -23,7 +28,7 @@ class UpdateProduitRequest extends FormRequest
             'code' => ['required', 'string', 'max:50', Rule::unique('produits', 'code')->ignore($produit->id)],
             'nom' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'unite' => ['required', 'string', 'max:20', Rule::exists('unites', 'symbole')->where('boutique_id', $boutiqueId)->where('actif', true)],
+            'unite' => ['required', 'string', 'max:20', Rule::exists('unites', 'symbole')->where('boutique_id', $boutiqueId)],
             'prix_achat' => ['required', 'numeric', 'min:0'],
             'prix_vente' => ['required', 'numeric', 'min:0'],
             'prix_vente_ttc' => ['nullable', 'numeric', 'min:0'],

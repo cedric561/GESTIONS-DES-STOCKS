@@ -14,11 +14,17 @@ class UpdateFournisseurRequest extends FormRequest
 
     public function rules(): array
     {
-        $fournisseurId = $this->route('fournisseur')->id ?? null;
+        $fournisseur = $this->route('fournisseur');
+
+        // Fallback chain: route model -> input -> session -> authenticated user -> first boutique
+        $boutiqueId = $fournisseur->boutique_id
+            ?? $this->input('boutique_id')
+            ?? session('boutique_id')
+            ?? $this->user()?->boutique_id;
 
         return [
             'nom' => ['required', 'string', 'max:255'],
-            'code' => ['nullable', 'string', 'max:50', Rule::unique('fournisseurs', 'code')->where('boutique_id', auth()->user()->boutique_id)->ignore($fournisseurId)],
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('fournisseurs', 'code')->where('boutique_id', $boutiqueId)->ignore($fournisseur->id)],
             'adresse' => ['nullable', 'string'],
             'telephone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'string', 'email', 'max:255'],

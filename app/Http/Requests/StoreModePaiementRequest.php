@@ -14,10 +14,20 @@ class StoreModePaiementRequest extends FormRequest
 
     public function rules(): array
     {
+        // Fallback chain: input -> session -> authenticated user -> first active boutique
+        $boutiqueId = $this->input('boutique_id')
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
+
+        // If still null, fall back to first boutique
+        if (!$boutiqueId) {
+            $boutiqueId = \App\Models\Boutique::value('id');
+        }
+
         return [
             'boutique_id' => ['required', 'integer', 'exists:boutiques,id'],
             'nom' => ['required', 'string', 'max:255'],
-            'code' => ['nullable', 'string', 'max:50', Rule::unique('modes_paiement', 'code')->where('boutique_id', auth()->user()->boutique_id)],
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('modes_paiement', 'code')->where('boutique_id', $boutiqueId)],
             'type' => ['nullable', 'string', 'in:especes,carte,cheque,virement,mobile,autre'],
             'frais_taux' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'description' => ['nullable', 'string'],
@@ -43,8 +53,18 @@ class StoreModePaiementRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Fallback chain: input -> session -> authenticated user -> first boutique
+        $boutiqueId = $this->input('boutique_id')
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
+
+        // If still null, fall back to first boutique
+        if (!$boutiqueId) {
+            $boutiqueId = \App\Models\Boutique::value('id');
+        }
+
         $this->merge([
-            'boutique_id' => auth()->user()->boutique_id,
+            'boutique_id' => $boutiqueId,
             'code' => $this->input('code') ?? 'MP-'.str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT),
             'type' => $this->input('type') ?? 'especes',
             'actif' => $this->boolean('actif', true),

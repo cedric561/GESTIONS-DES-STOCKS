@@ -16,9 +16,19 @@ class UpdateClientRequest extends FormRequest
     {
         $clientId = $this->route('client')->id ?? null;
 
+        // Fallback chain: input -> session -> authenticated user -> first active boutique
+        $boutiqueId = $this->input('boutique_id')
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
+
+        // If still null, fall back to first boutique
+        if (!$boutiqueId) {
+            $boutiqueId = \App\Models\Boutique::value('id');
+        }
+
         return [
             'nom' => ['required', 'string', 'max:255'],
-            'code' => ['nullable', 'string', 'max:50', Rule::unique('clients', 'code')->where('boutique_id', auth()->user()->boutique_id)->ignore($clientId)],
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('clients', 'code')->where('boutique_id', $boutiqueId)->ignore($clientId)],
             'adresse' => ['nullable', 'string'],
             'telephone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'string', 'email', 'max:255'],

@@ -44,8 +44,18 @@ class StoreClientRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Fallback chain: input -> session -> authenticated user -> first boutique
+        $boutiqueId = $this->input('boutique_id')
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
+
+        // If still null, fall back to first boutique (using 'statut' if 'actif' doesn't exist)
+        if (!$boutiqueId) {
+            $boutiqueId = \App\Models\Boutique::value('id');
+        }
+
         $this->merge([
-            'boutique_id' => $this->input('boutique_id') ?: session('boutique_id') ?: $this->user()->boutique_id,
+            'boutique_id' => $boutiqueId,
             'code' => $this->input('code') ?? 'CLI-'.str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT),
             'encours_max' => $this->input('encours_max') ?? 0,
             'statut' => $this->input('statut', 'actif'),

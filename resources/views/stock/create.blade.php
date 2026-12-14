@@ -19,7 +19,8 @@
     </div>
 
     {{-- Form --}}
-    <form id="mouvement-stock-form" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-xl mx-auto">
+    <form id="mouvement-stock-form" method="POST" action="{{ route('stock.mouvements.store') }}" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-xl mx-auto">
+        @csrf
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Type de mouvement</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

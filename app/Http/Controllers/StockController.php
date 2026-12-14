@@ -16,10 +16,12 @@ class StockController extends Controller
      */
     public function index(Request $request)
     {
+        $boutiqueId = $this->getBoutiqueId();
+
         $stocks = Stock::query()
             ->with(['boutique', 'produit.unite', 'produit.categorie', 'produit.marque'])
+            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->search, fn($q) => $q->whereHas('produit', fn($q2) => $q2->where('nom', 'like', "%{$request->search}%")->orWhere('reference', 'like', "%{$request->search}%")))
-            ->when($request->boutique_id, fn($q) => $q->where('boutique_id', $request->boutique_id))
             ->when($request->alerte, fn($q) => $q->where('quantite', '<=', \DB::raw('seuil_alerte')))
             ->when($request->rupture, fn($q) => $q->where('quantite', '<=', 0))
             ->latest()
@@ -84,11 +86,13 @@ class StockController extends Controller
      */
     public function alertes(Request $request)
     {
+        $boutiqueId = $this->getBoutiqueId();
+
         $stocks = Stock::query()
             ->with(['boutique', 'produit.unite', 'produit.categorie'])
             ->join('produits', 'stocks.produit_id', '=', 'produits.id')
             ->whereRaw('stocks.quantite <= produits.seuil_alerte')
-            ->when($request->boutique_id, fn($q) => $q->where('stocks.boutique_id', $request->boutique_id))
+            ->when($boutiqueId, fn($q) => $q->where('stocks.boutique_id', $boutiqueId))
             ->select('stocks.*')
             ->latest()
             ->paginate(15)
@@ -417,5 +421,33 @@ class StockController extends Controller
 
         return redirect()->route('stock.transferts')
             ->with('success', 'Transfert annulé avec succès.');
+    }
+
+    /**
+     * Check product availability in a boutique (AJAX).
+     */
+    public function checkDisponibilite(Produit $produit, Boutique $boutique)
+    {
+        $stock = Stock::where('produit_id', $produit->id)
+            ->where('boutique_id', $boutique->id)
+            ->first();
+
+        return response()->json([
+            'disponible' => $stock && $stock->quantite > 0,
+            'quantite' => $stock?->quantite ?? 0,
+            'seuil_alerte' => $produit->seuil_alerte,
+        ]);
+    }
+
+    private function getBoutiqueId(): ?int
+    {
+        $id = session('boutique_id') ?: auth()->user()?->boutique_id;
+
+        if (!$id) {
+            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
+            $id = $fallbackBoutique?->id;
+        }
+
+        return $id ? (int) $id : null;
     }
 }

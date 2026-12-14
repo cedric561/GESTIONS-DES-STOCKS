@@ -22,7 +22,7 @@ class CreditFournisseurController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('credits-fournisseurs.index', compact('credits'));
+        return view('credits-fournisseur.index', compact('credits'));
     }
 
     /**
@@ -30,7 +30,10 @@ class CreditFournisseurController extends Controller
      */
     public function create()
     {
-        return view('credits-fournisseurs.create');
+        $fournisseurs = \App\Models\Fournisseur::where('actif', true)->get();
+        $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
+        $bonsCommande = \App\Models\BonCommande::where('statut', '!=', 'annule')->latest()->get();
+        return view('credits-fournisseur.create', compact('fournisseurs', 'boutiques', 'bonsCommande'));
     }
 
     /**
@@ -38,7 +41,7 @@ class CreditFournisseurController extends Controller
      */
     public function store(Request $request)
     {
-        return redirect()->route('credits-fournisseurs.index')->with('success', 'Crédit fournisseur créé avec succès.');
+        return redirect()->route('credits-fournisseur.index')->with('success', 'Crédit fournisseur créé avec succès.');
     }
 
     /**
@@ -47,7 +50,7 @@ class CreditFournisseurController extends Controller
     public function show(CreditFournisseur $creditFournisseur)
     {
         $creditFournisseur->load(['fournisseur', 'boutique', 'bonCommande', 'paiements']);
-        return view('credits-fournisseurs.show', compact('creditFournisseur'));
+        return view('credits-fournisseur.show', compact('creditFournisseur'));
     }
 
     /**
@@ -55,7 +58,7 @@ class CreditFournisseurController extends Controller
      */
     public function edit(CreditFournisseur $creditFournisseur)
     {
-        return view('credits-fournisseurs.edit', compact('creditFournisseur'));
+        return view('credits-fournisseur.edit', compact('creditFournisseur'));
     }
 
     /**
@@ -63,7 +66,7 @@ class CreditFournisseurController extends Controller
      */
     public function update(Request $request, CreditFournisseur $creditFournisseur)
     {
-        return redirect()->route('credits-fournisseurs.show', $creditFournisseur)->with('success', 'Crédit fournisseur mis à jour avec succès.');
+        return redirect()->route('credits-fournisseur.show', $creditFournisseur)->with('success', 'Crédit fournisseur mis à jour avec succès.');
     }
 
     /**
@@ -72,7 +75,23 @@ class CreditFournisseurController extends Controller
     public function destroy(CreditFournisseur $creditFournisseur)
     {
         $creditFournisseur->delete();
-        return redirect()->route('credits-fournisseurs.index')->with('success', 'Crédit fournisseur supprimé avec succès.');
+        return redirect()->route('credits-fournisseur.index')->with('success', 'Crédit fournisseur supprimé avec succès.');
+    }
+
+    /**
+     * Display credits due (echances).
+     */
+    public function echances(Request $request)
+    {
+        $credits = CreditFournisseur::query()
+            ->with(['fournisseur', 'boutique', 'bonCommande', 'paiements'])
+            ->where('statut', '!=', 'solde')
+            ->where('date_echeance', '<=', now()->addDays(7))
+            ->latest('date_echeance')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('credits-fournisseur.echances', compact('credits'));
     }
 
     /**
@@ -80,7 +99,7 @@ class CreditFournisseurController extends Controller
      */
     public function payer(CreditFournisseur $creditFournisseur)
     {
-        return view('credits-fournisseurs.payer', compact('creditFournisseur'));
+        return view('credits-fournisseur.payer', compact('creditFournisseur'));
     }
 
     /**
@@ -88,6 +107,31 @@ class CreditFournisseurController extends Controller
      */
     public function storePaiement(Request $request, CreditFournisseur $creditFournisseur)
     {
-        return redirect()->route('credits-fournisseurs.show', $creditFournisseur)->with('success', 'Paiement enregistré avec succès.');
+        return redirect()->route('credits-fournisseur.show', $creditFournisseur)->with('success', 'Paiement enregistré avec succès.');
+    }
+
+    /**
+     * Lettrer (mark as settled) a supplier credit.
+     */
+    public function lettrer(CreditFournisseur $creditFournisseur)
+    {
+        $creditFournisseur->update(['statut' => 'solde', 'reste_a_payer' => 0]);
+        return redirect()->route('credits-fournisseur.show', $creditFournisseur)->with('success', 'Crédit lettré avec succès.');
+    }
+
+    /**
+     * Add payment to supplier credit.
+     */
+    public function addPaiement(Request $request, CreditFournisseur $creditFournisseur)
+    {
+        return redirect()->route('credits-fournisseur.show', $creditFournisseur)->with('success', 'Paiement ajouté avec succès.');
+    }
+
+    /**
+     * Remove payment from supplier credit.
+     */
+    public function removePaiement(CreditFournisseur $creditFournisseur, $paiementId)
+    {
+        return redirect()->route('credits-fournisseur.show', $creditFournisseur)->with('success', 'Paiement supprimé avec succès.');
     }
 }

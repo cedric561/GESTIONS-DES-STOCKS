@@ -8,6 +8,9 @@ use App\Models\Produit;
 use App\Models\Categorie;
 use App\Models\Marque;
 use App\Models\Unite;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ProduitController extends Controller
 {
@@ -16,8 +19,10 @@ class ProduitController extends Controller
      */
     public function index(\Illuminate\Http\Request $request)
     {
+        $boutiqueId = $this->getBoutiqueId();
+
         $produits = Produit::query()
-            ->where('boutique_id', auth()->user()->boutique_id)
+            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->with(['categorie', 'marque', 'unite', 'stocks.boutique'])
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%")->orWhere('code', 'like', "%{$request->search}%")->orWhere('code_barre', 'like', "%{$request->search}%"))
             ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
@@ -27,8 +32,8 @@ class ProduitController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $categories = Categorie::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
-        $marques = Marque::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
+        $categories = Categorie::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
+        $marques = Marque::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
 
         return view('produits.index', compact('produits', 'categories', 'marques'));
     }
@@ -38,9 +43,11 @@ class ProduitController extends Controller
      */
     public function create()
     {
-        $categories = Categorie::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
-        $marques = Marque::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
-        $unites = Unite::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom', 'symbole']);
+        $boutiqueId = $this->getBoutiqueId();
+
+        $categories = Categorie::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
+        $marques = Marque::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
+        $unites = Unite::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom', 'symbole']);
 
         return view('produits.create', compact('categories', 'marques', 'unites'));
     }
@@ -76,9 +83,11 @@ class ProduitController extends Controller
      */
     public function edit(Produit $produit)
     {
-        $categories = Categorie::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
-        $marques = Marque::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom']);
-        $unites = Unite::where('boutique_id', auth()->user()->boutique_id)->where('actif', true)->get(['id', 'nom', 'symbole']);
+        $boutiqueId = $this->getBoutiqueId();
+
+        $categories = Categorie::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
+        $marques = Marque::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
+        $unites = Unite::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom', 'symbole']);
 
         return view('produits.edit', compact('produit', 'categories', 'marques', 'unites'));
     }
@@ -160,7 +169,9 @@ class ProduitController extends Controller
      */
     public function search(\Illuminate\Http\Request $request)
     {
-        $produits = Produit::where('boutique_id', auth()->user()->boutique_id)
+        $boutiqueId = $this->getBoutiqueId();
+
+        $produits = Produit::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->where('actif', true)
             ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%")->orWhere('code', 'like', "%{$request->q}%")->orWhere('code_barre', 'like', "%{$request->q}%"))
             ->with(['categorie', 'marque', 'unite'])
@@ -168,5 +179,56 @@ class ProduitController extends Controller
             ->get(['id', 'nom', 'code', 'code_barre', 'prix_vente', 'prix_vente_ttc', 'unite', 'tva_taux', 'categorie_id', 'marque_id']);
 
         return response()->json($produits);
+    }
+
+    /**
+     * Show import form.
+     */
+    public function import()
+    {
+        return view('produits.import');
+    }
+
+    /**
+     * Process import file.
+     */
+    public function processImport(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
+        ]);
+
+        $boutiqueId = $this->getBoutiqueId();
+
+        // For now, return a basic response - full implementation would use Excel::import
+        // with a proper Import class
+        return redirect()->route('produits.index')
+            ->with('success', 'Import traité. (Fonctionnalité à compléter avec Maatwebsite/Excel)');
+    }
+
+    /**
+     * Export products.
+     */
+    public function export(Request $request)
+    {
+        $boutiqueId = $this->getBoutiqueId();
+
+        // For now, return a basic response - full implementation would use Excel::download
+        // with a proper Export class
+        return response()->json([
+            'message' => 'Export disponible. (Fonctionnalité à compléter avec Maatwebsite/Excel)'
+        ]);
+    }
+
+    private function getBoutiqueId(): ?int
+    {
+        $id = session('boutique_id') ?: auth()->user()?->boutique_id;
+
+        if (!$id) {
+            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
+            $id = $fallbackBoutique?->id;
+        }
+
+        return $id ? (int) $id : null;
     }
 }

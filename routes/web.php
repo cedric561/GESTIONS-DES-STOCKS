@@ -195,6 +195,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/categories', [DepenseCategorieController::class, 'index'])->name('categories.index');
         Route::get('/categories/create', [DepenseCategorieController::class, 'create'])->name('categories.create');
         Route::post('/categories', [DepenseCategorieController::class, 'store'])->name('categories.store');
+        Route::get('/categories/{categorie}', [DepenseCategorieController::class, 'show'])->name('categories.show');
         Route::get('/categories/{categorie}/edit', [DepenseCategorieController::class, 'edit'])->name('categories.edit');
         Route::put('/categories/{categorie}', [DepenseCategorieController::class, 'update'])->name('categories.update');
         Route::delete('/categories/{categorie}', [DepenseCategorieController::class, 'destroy'])->name('categories.destroy');
@@ -389,13 +390,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/boutique', [ParametreController::class, 'updateBoutique'])->name('boutique.update');
         Route::get('/tva', [ParametreController::class, 'tva'])->name('tva');
         Route::put('/tva', [ParametreController::class, 'updateTva'])->name('tva.update');
+
+        // TVA CRUD
+        Route::get('/tva/create', [ParametreController::class, 'createTva'])->name('tva.create');
+        Route::post('/tva', [ParametreController::class, 'storeTva'])->name('tva.store');
+        Route::get('/tva/{tva}/edit', [ParametreController::class, 'editTva'])->name('tva.edit');
+        Route::put('/tva/{tva}', [ParametreController::class, 'updateTvaRecord'])->name('tva.update-record');
+        Route::delete('/tva/{tva}', [ParametreController::class, 'destroyTva'])->name('tva.destroy');
+
         Route::get('/numérotation', [ParametreController::class, 'numerotation'])->name('numerotation');
         Route::put('/numérotation', [ParametreController::class, 'updateNumerotation'])->name('numerotation.update');
 
         // Maintenance
         Route::get('/sauvegarde', [ParametreController::class, 'sauvegarde'])->name('sauvegarde');
         Route::post('/sauvegarde', [ParametreController::class, 'createSauvegarde'])->name('sauvegarde.create');
+        Route::post('/sauvegarde/restaurer', [ParametreController::class, 'restaurerSauvegarde'])->name('sauvegarde.restaurer');
+        Route::get('/sauvegarde/{nom}/download', [ParametreController::class, 'downloadSauvegarde'])->name('sauvegarde.download');
+        Route::delete('/sauvegarde/{nom}', [ParametreController::class, 'deleteSauvegarde'])->name('sauvegarde.delete');
+        Route::put('/sauvegarde/auto', [ParametreController::class, 'updateSauvegardeAuto'])->name('sauvegarde.updateAuto');
         Route::get('/logs', [ParametreController::class, 'logs'])->name('logs');
+        Route::post('/logs/export', [ParametreController::class, 'exportLogs'])->name('logs.export');
+        Route::post('/logs/clean', [ParametreController::class, 'cleanLogs'])->name('logs.clean');
+        Route::get('/logs/{log}/details', [ParametreController::class, 'logDetails'])->name('logs.details');
     });
 
     // ============================================

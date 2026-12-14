@@ -14,12 +14,13 @@ class UpdateMarqueRequest extends FormRequest
 
     public function rules(): array
     {
-        $marqueId = $this->route('marque')->id ?? null;
+        $marque = $this->route('marque');
+        $boutiqueId = $marque->boutique_id ?? session('boutique_id') ?? $this->user()?->boutique_id;
 
         return [
             'nom' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'code' => ['nullable', 'string', 'max:50', Rule::unique('marques', 'code')->where('boutique_id', auth()->user()->boutique_id)->ignore($marqueId)],
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('marques', 'code')->where('boutique_id', $boutiqueId)->ignore($marque->id)],
             'actif' => ['boolean'],
         ];
     }

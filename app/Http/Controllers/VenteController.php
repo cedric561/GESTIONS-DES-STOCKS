@@ -14,11 +14,13 @@ class VenteController extends Controller
      */
     public function index(Request $request)
     {
+        $boutiqueId = $this->getBoutiqueId();
+
         $ventes = Vente::query()
             ->with(['boutique', 'client', 'utilisateur', 'lignes.produit'])
+            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->search, fn($q) => $q->where('numero', 'like', "%{$request->search}%"))
             ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
-            ->when($request->boutique_id, fn($q) => $q->where('boutique_id', $request->boutique_id))
             ->when($request->date_debut, fn($q) => $q->whereDate('date_vente', '>=', $request->date_debut))
             ->when($request->date_fin, fn($q) => $q->whereDate('date_vente', '<=', $request->date_fin))
             ->latest('date_vente')
@@ -200,5 +202,17 @@ class VenteController extends Controller
     public function imprimer(Vente $vente)
     {
         return view('ventes.print', compact('vente'));
+    }
+
+    private function getBoutiqueId(): ?int
+    {
+        $id = session('boutique_id') ?: auth()->user()?->boutique_id;
+
+        if (!$id) {
+            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
+            $id = $fallbackBoutique?->id;
+        }
+
+        return $id ? (int) $id : null;
     }
 }

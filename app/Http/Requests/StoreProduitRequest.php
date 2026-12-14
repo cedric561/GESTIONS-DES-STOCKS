@@ -23,7 +23,7 @@ class StoreProduitRequest extends FormRequest
             'code' => ['required', 'string', 'max:50', Rule::unique('produits', 'code')],
             'nom' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'unite' => ['required', 'string', 'max:20', Rule::exists('unites', 'symbole')->where('boutique_id', $boutiqueId)->where('actif', true)],
+            'unite' => ['required', 'string', 'max:20', Rule::exists('unites', 'symbole')->where('boutique_id', $boutiqueId)],
             'prix_achat' => ['required', 'numeric', 'min:0'],
             'prix_vente' => ['required', 'numeric', 'min:0'],
             'prix_vente_ttc' => ['nullable', 'numeric', 'min:0'],
@@ -65,8 +65,18 @@ class StoreProduitRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Fallback chain: input -> session -> authenticated user -> first boutique
+        $boutiqueId = $this->input('boutique_id')
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
+
+        // If still null, fall back to first boutique
+        if (!$boutiqueId) {
+            $boutiqueId = \App\Models\Boutique::value('id');
+        }
+
         $this->merge([
-            'boutique_id' => $this->input('boutique_id') ?: session('boutique_id') ?: $this->user()?->boutique_id,
+            'boutique_id' => $boutiqueId,
             'actif' => $this->boolean('actif', true),
             'gerez_stock' => $this->boolean('gerez_stock', true),
         ]);

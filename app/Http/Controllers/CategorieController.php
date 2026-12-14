@@ -13,8 +13,10 @@ class CategorieController extends Controller
      */
     public function index(\Illuminate\Http\Request $request)
     {
+        $boutiqueId = $this->getBoutiqueId();
+
         $categories = Categorie::query()
-            ->where('boutique_id', auth()->user()->boutique_id)
+            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->withCount('produits')
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%"))
             ->when($request->statut, fn($q) => $q->where('actif', $request->statut === 'actif'))
@@ -99,12 +101,26 @@ class CategorieController extends Controller
      */
     public function search(\Illuminate\Http\Request $request)
     {
-        $categories = Categorie::where('boutique_id', auth()->user()->boutique_id)
+        $boutiqueId = $this->getBoutiqueId();
+
+        $categories = Categorie::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->where('actif', true)
             ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%"))
             ->limit(10)
             ->get(['id', 'nom', 'code']);
 
         return response()->json($categories);
+    }
+
+    private function getBoutiqueId(): ?int
+    {
+        $id = session('boutique_id') ?: auth()->user()?->boutique_id;
+
+        if (!$id) {
+            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
+            $id = $fallbackBoutique?->id;
+        }
+
+        return $id ? (int) $id : null;
     }
 }

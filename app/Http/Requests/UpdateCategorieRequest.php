@@ -14,12 +14,16 @@ class UpdateCategorieRequest extends FormRequest
 
     public function rules(): array
     {
-        $categorieId = $this->route('categorie')->id ?? null;
+        $categorie = $this->route('categorie');
+        // Fallback chain: route model -> session -> authenticated user -> first boutique
+        $boutiqueId = $categorie->boutique_id
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
 
         return [
             'nom' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'code' => ['nullable', 'string', 'max:50', Rule::unique('categories', 'code')->where('boutique_id', auth()->user()->boutique_id)->ignore($categorieId)],
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('categories', 'code')->where('boutique_id', $boutiqueId)->ignore($categorie->id)],
             'actif' => ['boolean'],
         ];
     }

@@ -19,7 +19,8 @@
     </div>
 
     {{-- Form --}}
-    <form id="reappro-form" class="bg-white rounded-lg border border-gray-200 shadow-sm">
+    <form id="reappro-form" method="POST" action="{{ route('reapprovisionnement.bons-commande.store') }}" class="bg-white rounded-lg border border-gray-200 shadow-sm">
+        @csrf
         {{-- Header Info --}}
         <div class="p-6 border-b border-gray-200">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations générales</h2>

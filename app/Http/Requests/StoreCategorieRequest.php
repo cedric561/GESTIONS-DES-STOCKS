@@ -14,11 +14,21 @@ class StoreCategorieRequest extends FormRequest
 
     public function rules(): array
     {
+        // Fallback chain: input -> session -> authenticated user -> first active boutique
+        $boutiqueId = $this->input('boutique_id')
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
+
+        // If still null, fall back to first boutique
+        if (!$boutiqueId) {
+            $boutiqueId = \App\Models\Boutique::value('id');
+        }
+
         return [
             'boutique_id' => ['required', 'integer', 'exists:boutiques,id'],
             'nom' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'code' => ['nullable', 'string', 'max:50', Rule::unique('categories', 'code')->where('boutique_id', auth()->user()->boutique_id)],
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('categories', 'code')->where('boutique_id', $boutiqueId)],
             'actif' => ['boolean'],
         ];
     }
@@ -35,8 +45,18 @@ class StoreCategorieRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Fallback chain: input -> session -> authenticated user -> first boutique
+        $boutiqueId = $this->input('boutique_id')
+            ?: session('boutique_id')
+            ?: $this->user()?->boutique_id;
+
+        // If still null, fall back to first boutique
+        if (!$boutiqueId) {
+            $boutiqueId = \App\Models\Boutique::value('id');
+        }
+
         $this->merge([
-            'boutique_id' => auth()->user()->boutique_id,
+            'boutique_id' => $boutiqueId,
             'actif' => $this->boolean('actif', true),
         ]);
     }

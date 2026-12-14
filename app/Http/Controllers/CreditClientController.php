@@ -30,32 +30,16 @@ class CreditClientController extends Controller
      */
     public function create()
     {
-        return view('credits-clients.create');
+        $clients = \App\Models\Client::where('actif', true)->get();
+        $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
+        return view('credits-clients.create', compact('clients', 'boutiques'));
     }
 
-    /**
-     * Store a newly created client credit.
-     */
-    public function store(Request $request)
-    {
-        return redirect()->route('credits-clients.index')->with('success', 'Crédit client créé avec succès.');
-    }
-
-    /**
-     * Display the specified client credit.
-     */
-    public function show(CreditClient $creditClient)
-    {
-        $creditClient->load(['client', 'boutique', 'vente', 'paiements']);
-        return view('credits-clients.show', compact('creditClient'));
-    }
-
-    /**
-     * Show the form for editing the specified client credit.
-     */
     public function edit(CreditClient $creditClient)
     {
-        return view('credits-clients.edit', compact('creditClient'));
+        $clients = \App\Models\Client::where('actif', true)->get();
+        $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
+        return view('credits-clients.edit', compact('creditClient', 'clients', 'boutiques'));
     }
 
     /**
@@ -63,7 +47,7 @@ class CreditClientController extends Controller
      */
     public function update(Request $request, CreditClient $creditClient)
     {
-        return redirect()->route('credits-clients.show', $creditClient)->with('success', 'Crédit client mis à jour avec succès.');
+        return redirect()->route('credits-client.show', $creditClient)->with('success', 'Crédit client mis à jour avec succès.');
     }
 
     /**
@@ -72,7 +56,39 @@ class CreditClientController extends Controller
     public function destroy(CreditClient $creditClient)
     {
         $creditClient->delete();
-        return redirect()->route('credits-clients.index')->with('success', 'Crédit client supprimé avec succès.');
+        return redirect()->route('credits-client.index')->with('success', 'Crédit client supprimé avec succès.');
+    }
+
+    /**
+     * Display credits due (echances).
+     */
+    public function echances(Request $request)
+    {
+        $credits = CreditClient::query()
+            ->with(['client', 'boutique', 'vente', 'paiements'])
+            ->where('statut', '!=', 'solde')
+            ->where('date_echeance', '<=', now()->addDays(7))
+            ->latest('date_echeance')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('credits-clients.echances', compact('credits'));
+    }
+
+    /**
+     * Display overdue credits for reminders (relances).
+     */
+    public function relances(Request $request)
+    {
+        $credits = CreditClient::query()
+            ->with(['client', 'boutique', 'vente', 'paiements'])
+            ->where('statut', '!=', 'solde')
+            ->where('date_echeance', '<', now())
+            ->latest('date_echeance')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('credits-clients.relances', compact('credits'));
     }
 
     /**
@@ -88,6 +104,31 @@ class CreditClientController extends Controller
      */
     public function storePaiement(Request $request, CreditClient $creditClient)
     {
-        return redirect()->route('credits-clients.show', $creditClient)->with('success', 'Paiement enregistré avec succès.');
+        return redirect()->route('credits-client.show', $creditClient)->with('success', 'Paiement enregistré avec succès.');
+    }
+
+    /**
+     * Lettrer (mark as settled) a client credit.
+     */
+    public function lettrer(CreditClient $creditClient)
+    {
+        $creditClient->update(['statut' => 'solde', 'reste_a_payer' => 0]);
+        return redirect()->route('credits-client.show', $creditClient)->with('success', 'Crédit lettré avec succès.');
+    }
+
+    /**
+     * Add payment to client credit.
+     */
+    public function addPaiement(Request $request, CreditClient $creditClient)
+    {
+        return redirect()->route('credits-client.show', $creditClient)->with('success', 'Paiement ajouté avec succès.');
+    }
+
+    /**
+     * Remove payment from client credit.
+     */
+    public function removePaiement(CreditClient $creditClient, $paiementId)
+    {
+        return redirect()->route('credits-client.show', $creditClient)->with('success', 'Paiement supprimé avec succès.');
     }
 }

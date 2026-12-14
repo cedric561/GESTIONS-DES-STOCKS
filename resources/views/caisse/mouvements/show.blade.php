@@ -8,7 +8,7 @@
 
     <dl class="bg-white rounded-lg shadow p-6 space-y-3 text-sm">
         <div class="flex justify-between"><dt class="text-gray-500">Date</dt><dd>{{ $mouvement->date_mouvement->format('d/m/Y H:i') }}</dd></div>
-        <div class="flex justify-between"><dt class="text-gray-500">Caisse</dt><dd>{{ $mouvement->session->caisse->nom }}</dd></div>
+        <div class="flex justify-between"><dt class="text-gray-500">Caisse</dt><dd>{{ $mouvement->session?->caisse->nom ?? '—' }}</dd></div>
         <div class="flex justify-between"><dt class="text-gray-500">Type</dt><dd>{{ \App\Models\MouvementCaisse::TYPES[$mouvement->type] ?? $mouvement->type }}</dd></div>
         <div class="flex justify-between"><dt class="text-gray-500">Montant</dt><dd>{{ number_format($mouvement->montant, 0, ',', ' ') }}</dd></div>
         <div class="flex justify-between"><dt class="text-gray-500">Référence</dt><dd>{{ $mouvement->reference ?: '—' }}</dd></div>

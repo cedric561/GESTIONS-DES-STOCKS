@@ -14,10 +14,12 @@ class FournisseurController extends Controller
      */
     public function index(Request $request)
     {
+        $boutiqueId = $this->getBoutiqueId();
+
         $fournisseurs = Fournisseur::query()
             ->with(['boutique', 'credits' => fn($q) => $q->where('statut', '!=', 'solde')])
+            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%")->orWhere('telephone', 'like', "%{$request->search}%")->orWhere('email', 'like', "%{$request->search}%"))
-            ->when($request->boutique_id, fn($q) => $q->where('boutique_id', $request->boutique_id))
             ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
             ->latest()
             ->paginate(15)
@@ -79,5 +81,35 @@ class FournisseurController extends Controller
     {
         $fournisseur->delete();
         return redirect()->route('fournisseurs.index')->with('success', 'Fournisseur supprimé avec succès.');
+    }
+
+    /**
+     * Search suppliers for AJAX autocomplete.
+     */
+    public function search(Request $request)
+    {
+        $boutiqueId = $this->getBoutiqueId();
+
+        $fournisseurs = Fournisseur::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->where('actif', true)
+            ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%")
+                ->orWhere('telephone', 'like', "%{$request->q}%")
+                ->orWhere('email', 'like', "%{$request->q}%"))
+            ->limit(10)
+            ->get(['id', 'nom', 'telephone', 'email', 'adresse', 'plafond_credit']);
+
+        return response()->json($fournisseurs);
+    }
+
+    private function getBoutiqueId(): ?int
+    {
+        $id = session('boutique_id') ?: auth()->user()?->boutique_id;
+
+        if (!$id) {
+            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
+            $id = $fallbackBoutique?->id;
+        }
+
+        return $id ? (int) $id : null;
     }
 }

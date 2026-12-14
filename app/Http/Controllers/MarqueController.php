@@ -13,8 +13,10 @@ class MarqueController extends Controller
      */
     public function index(\Illuminate\Http\Request $request)
     {
+        $boutiqueId = $this->getBoutiqueId();
+
         $marques = Marque::query()
-            ->where('boutique_id', auth()->user()->boutique_id)
+            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->withCount('produits')
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%"))
             ->when($request->statut, fn($q) => $q->where('actif', $request->statut === 'actif'))
@@ -92,5 +94,17 @@ class MarqueController extends Controller
         $marque->update(['actif' => !$marque->actif]);
 
         return redirect()->back()->with('success', 'Statut mis à jour avec succès.');
+    }
+
+    private function getBoutiqueId(): ?int
+    {
+        $id = session('boutique_id') ?: auth()->user()?->boutique_id;
+
+        if (!$id) {
+            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
+            $id = $fallbackBoutique?->id;
+        }
+
+        return $id ? (int) $id : null;
     }
 }
