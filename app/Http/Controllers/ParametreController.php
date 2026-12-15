@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 use App\Models\User;
 use App\Models\Boutique;
 use App\Models\Entreprise;
@@ -11,6 +12,23 @@ use App\Models\Tva;
 
 class ParametreController extends Controller
 {
+    /**
+     * Get the current boutique ID from session, user, or first boutique.
+     */
+    protected function getCurrentBoutiqueId(): ?int
+    {
+        // Priority: session > authenticated user > first active boutique
+        if (session('boutique_id')) {
+            return (int) session('boutique_id');
+        }
+
+        if (auth()->check() && auth()->user()->boutique_id) {
+            return (int) auth()->user()->boutique_id;
+        }
+
+        return Boutique::where('statut', 'actif')->value('id');
+    }
+
     /**
      * Display the settings dashboard.
      */
@@ -74,7 +92,8 @@ class ParametreController extends Controller
      */
     public function tva()
     {
-        $tvas = Tva::where('boutique_id', session('boutique_id'))->get();
+        $boutiqueId = $this->getCurrentBoutiqueId();
+        $tvas = Tva::where('boutique_id', $boutiqueId)->get();
         $entreprise = Entreprise::first();
         return view('parametres.tva', compact('tvas', 'entreprise'));
     }
@@ -100,7 +119,50 @@ class ParametreController extends Controller
      */
     public function storeTva(Request $request)
     {
-        return back()->with('success', 'Taux de TVA créé avec succès.');
+        $boutiqueId = $this->getCurrentBoutiqueId();
+
+        if (!$boutiqueId) {
+            return back()->with('error', 'Aucune boutique active trouvée.')->withInput();
+        }
+
+        $validated = $request->validate([
+            'code' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('tvas')->where('boutique_id', $boutiqueId),
+            ],
+            'libelle' => 'required|string|max:100',
+            'taux' => 'required|numeric|min:0|max:100',
+            'type' => 'required|in:normal,reduit,particulier',
+            'actif' => 'boolean',
+            'est_defaut_vente' => 'boolean',
+            'est_defaut_achat' => 'boolean',
+        ]);
+
+        // Handle exclusive defaults: only one default per type per boutique
+        if ($validated['est_defaut_vente'] ?? false) {
+            Tva::where('boutique_id', $boutiqueId)
+                ->where('est_defaut_vente', true)
+                ->update(['est_defaut_vente' => false]);
+        }
+
+        if ($validated['est_defaut_achat'] ?? false) {
+            Tva::where('boutique_id', $boutiqueId)
+                ->where('est_defaut_achat', true)
+                ->update(['est_defaut_achat' => false]);
+        }
+
+        // Ensure boutique_id is set
+        $validated['boutique_id'] = $boutiqueId;
+        $validated['actif'] = $validated['actif'] ?? true;
+        $validated['est_defaut_vente'] = $validated['est_defaut_vente'] ?? false;
+        $validated['est_defaut_achat'] = $validated['est_defaut_achat'] ?? false;
+
+        Tva::create($validated);
+
+        return redirect()->route('parametres.tva')
+            ->with('success', 'Taux de TVA créé avec succès.');
     }
 
     /**
@@ -108,6 +170,12 @@ class ParametreController extends Controller
      */
     public function editTva(Tva $tva)
     {
+        // Verify the TVA belongs to the current boutique
+        $boutiqueId = $this->getCurrentBoutiqueId();
+        if ($boutiqueId && $tva->boutique_id !== $boutiqueId) {
+            abort(404);
+        }
+
         return view('parametres.tva-edit', compact('tva'));
     }
 
@@ -116,7 +184,51 @@ class ParametreController extends Controller
      */
     public function updateTvaRecord(Request $request, Tva $tva)
     {
-        return back()->with('success', 'Taux de TVA mis à jour.');
+        $boutiqueId = $this->getCurrentBoutiqueId();
+
+        // Verify the TVA belongs to the current boutique
+        if ($boutiqueId && $tva->boutique_id !== $boutiqueId) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'code' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('tvas')->where('boutique_id', $tva->boutique_id)->ignore($tva->id),
+            ],
+            'libelle' => 'required|string|max:100',
+            'taux' => 'required|numeric|min:0|max:100',
+            'type' => 'required|in:normal,reduit,particulier',
+            'actif' => 'boolean',
+            'est_defaut_vente' => 'boolean',
+            'est_defaut_achat' => 'boolean',
+        ]);
+
+        // Handle exclusive defaults: only one default per type per boutique
+        if (($validated['est_defaut_vente'] ?? false) && !$tva->est_defaut_vente) {
+            Tva::where('boutique_id', $tva->boutique_id)
+                ->where('est_defaut_vente', true)
+                ->where('id', '!=', $tva->id)
+                ->update(['est_defaut_vente' => false]);
+        }
+
+        if (($validated['est_defaut_achat'] ?? false) && !$tva->est_defaut_achat) {
+            Tva::where('boutique_id', $tva->boutique_id)
+                ->where('est_defaut_achat', true)
+                ->where('id', '!=', $tva->id)
+                ->update(['est_defaut_achat' => false]);
+        }
+
+        $validated['actif'] = $validated['actif'] ?? false;
+        $validated['est_defaut_vente'] = $validated['est_defaut_vente'] ?? false;
+        $validated['est_defaut_achat'] = $validated['est_defaut_achat'] ?? false;
+
+        $tva->update($validated);
+
+        return redirect()->route('parametres.tva')
+            ->with('success', 'Taux de TVA mis à jour.');
     }
 
     /**
@@ -124,8 +236,16 @@ class ParametreController extends Controller
      */
     public function destroyTva(Tva $tva)
     {
+        $boutiqueId = $this->getCurrentBoutiqueId();
+
+        // Verify the TVA belongs to the current boutique
+        if ($boutiqueId && $tva->boutique_id !== $boutiqueId) {
+            abort(404);
+        }
+
         $tva->delete();
-        return back()->with('success', 'Taux de TVA supprimé.');
+        return redirect()->route('parametres.tva')
+            ->with('success', 'Taux de TVA supprimé.');
     }
 
     /**

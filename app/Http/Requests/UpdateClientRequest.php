@@ -28,8 +28,11 @@ class UpdateClientRequest extends FormRequest
 
         return [
             'nom' => ['required', 'string', 'max:255'],
+            'prenom' => ['nullable', 'string', 'max:255'],
             'code' => ['nullable', 'string', 'max:50', Rule::unique('clients', 'code')->where('boutique_id', $boutiqueId)->ignore($clientId)],
             'adresse' => ['nullable', 'string'],
+            'ville' => ['nullable', 'string', 'max:100'],
+            'code_postal' => ['nullable', 'string', 'max:20'],
             'telephone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'string', 'email', 'max:255'],
             'type' => ['nullable', 'string'],
@@ -37,6 +40,9 @@ class UpdateClientRequest extends FormRequest
             'nif_numero' => ['nullable', 'string', 'max:50'],
             'encours_max' => ['nullable', 'numeric', 'min:0'],
             'statut' => ['nullable', 'string'],
+            'boutique_preferee_id' => ['nullable', 'integer', 'exists:boutiques,id'],
+            'plafond_credit' => ['nullable', 'numeric', 'min:0'],
+            'delai_paiement' => ['nullable', 'integer', 'min:0'],
         ];
     }
 

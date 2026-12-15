@@ -12,8 +12,9 @@ class Client extends Model
     protected $table = 'clients';
 
     protected $fillable = [
-        'boutique_id', 'nom', 'code', 'adresse', 'telephone', 'email',
-        'type', 'rc_numero', 'nif_numero', 'encours_max', 'statut'
+        'boutique_id', 'nom', 'prenom', 'code', 'adresse', 'ville', 'code_postal', 'telephone', 'email',
+        'type', 'rc_numero', 'nif_numero', 'encours_max', 'statut',
+        'boutique_preferee_id', 'plafond_credit', 'delai_paiement'
     ];
 
     protected $casts = [

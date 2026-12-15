@@ -19,6 +19,7 @@ use App\Models\DepenseCategorie;
 use App\Models\Depense;
 use App\Models\CreditClient;
 use App\Models\CreditFournisseur;
+use App\Models\Tva;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -764,6 +765,200 @@ class PagesSmokeTest extends TestCase
     {
         $response = $this->get('/parametres/logs');
         $response->assertStatus(200);
+    }
+
+    /**
+     * Test TVA CRUD operations
+     */
+    public function test_parametres_tva_create_page_loads(): void
+    {
+        $response = $this->get('/parametres/tva/create');
+        $response->assertStatus(200);
+    }
+
+    public function test_parametres_tva_store_creates_tva(): void
+    {
+        $response = $this->post('/parametres/tva', [
+            'code' => 'TVA20',
+            'libelle' => 'TVA 20%',
+            'taux' => 20,
+            'type' => 'normal',
+            'actif' => true,
+            'est_defaut_vente' => true,
+            'est_defaut_achat' => false,
+        ]);
+
+        $response->assertRedirect('/parametres/tva');
+        $response->assertSessionHas('success');
+
+        // Verify the TVA was actually created in the database
+        $this->assertDatabaseHas('tvas', [
+            'code' => 'TVA20',
+            'libelle' => 'TVA 20%',
+            'taux' => 20,
+            'type' => 'normal',
+            'actif' => true,
+            'est_defaut_vente' => true,
+            'est_defaut_achat' => false,
+            'boutique_id' => $this->boutique->id,
+        ]);
+    }
+
+    public function test_parametres_tva_edit_page_loads(): void
+    {
+        $tva = Tva::create([
+            'boutique_id' => $this->boutique->id,
+            'code' => 'TVA10',
+            'libelle' => 'TVA 10%',
+            'taux' => 10,
+            'type' => 'reduit',
+            'actif' => true,
+            'est_defaut_vente' => false,
+            'est_defaut_achat' => false,
+        ]);
+
+        $response = $this->get("/parametres/tva/{$tva->id}/edit");
+        $response->assertStatus(200);
+    }
+
+    public function test_parametres_tva_update_record(): void
+    {
+        $tva = Tva::create([
+            'boutique_id' => $this->boutique->id,
+            'code' => 'TVA10',
+            'libelle' => 'TVA 10%',
+            'taux' => 10,
+            'type' => 'reduit',
+            'actif' => true,
+            'est_defaut_vente' => false,
+            'est_defaut_achat' => false,
+        ]);
+
+        $response = $this->put("/parametres/tva/{$tva->id}", [
+            'code' => 'TVA10',
+            'libelle' => 'TVA 10% Modifiée',
+            'taux' => 10.5,
+            'type' => 'normal',
+            'actif' => true,
+            'est_defaut_vente' => true,
+            'est_defaut_achat' => false,
+        ]);
+
+        $response->assertRedirect('/parametres/tva');
+        $response->assertSessionHas('success');
+
+        // Verify the TVA was actually updated in the database
+        $this->assertDatabaseHas('tvas', [
+            'id' => $tva->id,
+            'libelle' => 'TVA 10% Modifiée',
+            'taux' => 10.5,
+            'type' => 'normal',
+            'actif' => true,
+            'est_defaut_vente' => true,
+            'est_defaut_achat' => false,
+        ]);
+    }
+
+    public function test_parametres_tva_destroy(): void
+    {
+        $tva = Tva::create([
+            'boutique_id' => $this->boutique->id,
+            'code' => 'TVA5',
+            'libelle' => 'TVA 5%',
+            'taux' => 5,
+            'type' => 'particulier',
+            'actif' => true,
+            'est_defaut_vente' => false,
+            'est_defaut_achat' => false,
+        ]);
+
+        $response = $this->delete("/parametres/tva/{$tva->id}");
+
+        $response->assertRedirect('/parametres/tva');
+        $response->assertSessionHas('success');
+
+        // Verify the TVA was actually deleted from the database
+        $this->assertDatabaseMissing('tvas', [
+            'id' => $tva->id,
+        ]);
+    }
+
+    public function test_parametres_tva_exclusive_default_vente(): void
+    {
+        // Create first TVA as default vente
+        $tva1 = Tva::create([
+            'boutique_id' => $this->boutique->id,
+            'code' => 'TVA20',
+            'libelle' => 'TVA 20%',
+            'taux' => 20,
+            'type' => 'normal',
+            'actif' => true,
+            'est_defaut_vente' => true,
+            'est_defaut_achat' => false,
+        ]);
+
+        // Create second TVA as default vente - should remove default from first
+        $response = $this->post('/parametres/tva', [
+            'code' => 'TVA15',
+            'libelle' => 'TVA 15%',
+            'taux' => 15,
+            'type' => 'normal',
+            'actif' => true,
+            'est_defaut_vente' => true,
+            'est_defaut_achat' => false,
+        ]);
+
+        $response->assertRedirect('/parametres/tva');
+
+        // Verify only the second TVA is default vente
+        $this->assertDatabaseHas('tvas', [
+            'id' => $tva1->id,
+            'est_defaut_vente' => false,
+        ]);
+
+        $this->assertDatabaseHas('tvas', [
+            'code' => 'TVA15',
+            'est_defaut_vente' => true,
+        ]);
+    }
+
+    public function test_parametres_tva_exclusive_default_achat(): void
+    {
+        // Create first TVA as default achat
+        $tva1 = Tva::create([
+            'boutique_id' => $this->boutique->id,
+            'code' => 'TVA20',
+            'libelle' => 'TVA 20%',
+            'taux' => 20,
+            'type' => 'normal',
+            'actif' => true,
+            'est_defaut_vente' => false,
+            'est_defaut_achat' => true,
+        ]);
+
+        // Create second TVA as default achat - should remove default from first
+        $response = $this->post('/parametres/tva', [
+            'code' => 'TVA15',
+            'libelle' => 'TVA 15%',
+            'taux' => 15,
+            'type' => 'normal',
+            'actif' => true,
+            'est_defaut_vente' => false,
+            'est_defaut_achat' => true,
+        ]);
+
+        $response->assertRedirect('/parametres/tva');
+
+        // Verify only the second TVA is default achat
+        $this->assertDatabaseHas('tvas', [
+            'id' => $tva1->id,
+            'est_defaut_achat' => false,
+        ]);
+
+        $this->assertDatabaseHas('tvas', [
+            'code' => 'TVA15',
+            'est_defaut_achat' => true,
+        ]);
     }
 
     /**
