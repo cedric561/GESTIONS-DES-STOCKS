@@ -27,10 +27,7 @@
                     <label for="nom" class="block text-sm font-medium text-gray-700 mb-1">Nom <span class="text-red-500">*</span></label>
                     <input type="text" id="nom" name="nom" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
                 </div>
-                <div>
-                    <label for="code" class="block text-sm font-medium text-gray-700 mb-1">Code</label>
-                    <input type="text" id="code" name="code" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                </div>
+               
             </div>
         </div>
 
@@ -45,10 +42,7 @@
                     <label for="ville" class="block text-sm font-medium text-gray-700 mb-1">Ville</label>
                     <input type="text" id="ville" name="ville" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
                 </div>
-                <div>
-                    <label for="code_postal" class="block text-sm font-medium text-gray-700 mb-1">Code postal</label>
-                    <input type="text" id="code_postal" name="code_postal" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                </div>
+                
             </div>
         </div>
 

@@ -1,74 +1,158 @@
 @extends('layouts.app')
 
+@section('title', 'Nouveau crédit client')
+
 @section('content')
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 mb-0 text-gray-800">Nouveau crédit client</h1>
-        <a href="{{ route('credits-client.index') }}" class="btn btn-secondary">
-            <i class="fas fa-arrow-left"></i> Retour
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+    {{-- Header --}}
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Nouveau crédit client</h1>
+            <p class="mt-1 text-sm text-gray-600">Enregistrer un crédit accordé à un client</p>
+        </div>
+
+        <a href="{{ route('credits-client.index') }}"
+           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            Retour
         </a>
     </div>
 
-    <div class="card shadow mb-4">
-        <div class="card-header py-3">
-            <h6 class="m-0 font-weight-bold text-primary">Informations du crédit</h6>
-        </div>
-        <div class="card-body">
-            <form action="{{ route('credits-client.store') }}" method="POST">
-                @csrf
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="client_id" class="form-label">Client <span class="text-danger">*</span></label>
-                        <select class="form-select @error('client_id') is-invalid @enderror" id="client_id" name="client_id" required>
+    {{-- Formulaire --}}
+    <form action="{{ route('credits-client.store') }}" method="POST" class="space-y-6">
+        @csrf
+
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+
+            {{-- Section principale --}}
+            <div class="p-6 sm:p-8">
+                <div class="mb-6">
+                    <h2 class="text-base font-semibold text-gray-900">Informations du crédit</h2>
+                    <p class="mt-1 text-sm text-gray-500">Champs obligatoires marqués d’un astérisque</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+
+                    {{-- Client --}}
+                    <div class="sm:col-span-1">
+                        <label for="client_id" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Client <span class="text-red-500">*</span>
+                        </label>
+                        <select id="client_id"
+                                name="client_id"
+                                required
+                                class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900
+                                       focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow
+                                       @error('client_id') border-red-500 @enderror">
                             <option value="">Sélectionner un client</option>
                             @foreach($clients as $client)
-                            <option value="{{ $client->id }}" {{ old('client_id') == $client->id ? 'selected' : '' }}>{{ $client->nom }}</option>
+                                <option value="{{ $client->id }}" {{ old('client_id') == $client->id ? 'selected' : '' }}>
+                                    {{ $client->nom }}
+                                </option>
                             @endforeach
                         </select>
                         @error('client_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="boutique_id" class="form-label">Boutique <span class="text-danger">*</span></label>
-                        <select class="form-select @error('boutique_id') is-invalid @enderror" id="boutique_id" name="boutique_id" required>
+
+                    {{-- Boutique --}}
+                    <div class="sm:col-span-1">
+                        <label for="boutique_id" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Boutique <span class="text-red-500">*</span>
+                        </label>
+                        <select id="boutique_id"
+                                name="boutique_id"
+                                required
+                                class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900
+                                       focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow
+                                       @error('boutique_id') border-red-500 @enderror">
                             <option value="">Sélectionner une boutique</option>
                             @foreach($boutiques as $boutique)
-                            <option value="{{ $boutique->id }}" {{ old('boutique_id') == $boutique->id ? 'selected' : '' }}>{{ $boutique->nom }}</option>
+                                <option value="{{ $boutique->id }}" {{ old('boutique_id') == $boutique->id ? 'selected' : '' }}>
+                                    {{ $boutique->nom }}
+                                </option>
                             @endforeach
                         </select>
                         @error('boutique_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="montant" class="form-label">Montant <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" class="form-control @error('montant') is-invalid @enderror" id="montant" name="montant" value="{{ old('montant') }}" required>
+
+                    {{-- Montant --}}
+                    <div class="sm:col-span-1">
+                        <label for="montant" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Montant (FCFA) <span class="text-red-500">*</span>
+                        </label>
+                        <input type="number"
+                               id="montant"
+                               name="montant"
+                               step="1"
+                               min="1"
+                               value="{{ old('montant') }}"
+                               required
+                               class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900
+                                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow
+                                      @error('montant') border-red-500 @enderror"
+                               placeholder="Ex : 50000">
                         @error('montant')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label for="date_echeance" class="form-label">Date d'échéance <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control @error('date_echeance') is-invalid @enderror" id="date_echeance" name="date_echeance" value="{{ old('date_echeance') }}" required>
+
+                    {{-- Date d'échéance --}}
+                    <div class="sm:col-span-1">
+                        <label for="date_echeance" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Date d'échéance <span class="text-red-500">*</span>
+                        </label>
+                        <input type="date"
+                               id="date_echeance"
+                               name="date_echeance"
+                               value="{{ old('date_echeance') }}"
+                               required
+                               class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900
+                                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow
+                                      @error('date_echeance') border-red-500 @enderror">
                         @error('date_echeance')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div class="col-12 mb-3">
-                        <label for="description" class="form-label">Description</label>
-                        <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3">{{ old('description') }}</textarea>
+
+                    {{-- Description --}}
+                    <div class="sm:col-span-2">
+                        <label for="description" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Description
+                        </label>
+                        <textarea id="description"
+                                  name="description"
+                                  rows="3"
+                                  class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900
+                                         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow resize-none
+                                         @error('description') border-red-500 @enderror"
+                                  placeholder="Motif du crédit, notes éventuelles...">{{ old('description') }}</textarea>
                         @error('description')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
-                <div class="d-flex justify-content-end gap-2">
-                    <a href="{{ route('credits-client.index') }}" class="btn btn-secondary">Annuler</a>
-                    <button type="submit" class="btn btn-primary">Enregistrer</button>
-                </div>
-            </form>
+            </div>
+
+            {{-- Actions --}}
+            <div class="px-6 sm:px-8 py-5 bg-gray-50 border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+                <a href="{{ route('credits-client.index') }}"
+                   class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Annuler
+                </a>
+
+                <button type="submit"
+                        class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors shadow-sm">
+                    Enregistrer le crédit
+                </button>
+            </div>
         </div>
-    </div>
+    </form>
 </div>
 @endsection

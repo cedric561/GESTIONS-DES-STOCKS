@@ -26,18 +26,8 @@
                     <label for="search" class="block text-sm font-medium text-gray-700 mb-1">Recherche</label>
                     <input type="text" id="search" name="search" placeholder="Nom, code, référence..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
                 </div>
-                <div>
-                    <label for="categorie_id" class="block text-sm font-medium text-gray-700 mb-1">Catégorie</label>
-                    <select id="categorie_id" name="categorie_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                        <option value="">Toutes</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="marque_id" class="block text-sm font-medium text-gray-700 mb-1">Marque</label>
-                    <select id="marque_id" name="marque_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                        <option value="">Toutes</option>
-                    </select>
-                </div>
+              
+                
                 <div>
                     <label for="statut" class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
                     <select id="statut" name="statut" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
@@ -62,9 +52,7 @@
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Produit</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Catégorie</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Marque</th>
+                        
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prix vente</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Seuil</th>
@@ -83,9 +71,6 @@
                     @foreach($produits as $produit)
                     <tr>
                         <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $produit->nom }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->code }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->categorie?->nom ?? '' }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->marque?->nom ?? '' }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900">{{ number_format($produit->prix_vente, 0, ',', ' ') }} FCFA</td>
                         <td class="px-4 py-3 text-sm text-gray-900">{{ $produit->stock_actuel ?? 0 }}</td>
                         <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->seuil_alerte ?? 0 }}</td>

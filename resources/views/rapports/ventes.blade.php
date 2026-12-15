@@ -42,11 +42,11 @@
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Chiffre d'affaires HT</p>
-            <p class="text-2xl font-bold text-gray-900">{{ number_format($ca_ht ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($ca_ht ?? 0, 2, ',', ' ') }} FCFA</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Chiffre d'affaires TTC</p>
-            <p class="text-2xl font-bold text-gray-900">{{ number_format($ca_ttc ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($ca_ttc ?? 0, 2, ',', ' ') }} FCFA</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Nombre de ventes</p>
@@ -54,7 +54,7 @@
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Panier moyen</p>
-            <p class="text-2xl font-bold text-gray-900">{{ number_format($panier_moyen ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($panier_moyen ?? 0, 2, ',', ' ') }} FCFA</p>
         </div>
     </div>
 

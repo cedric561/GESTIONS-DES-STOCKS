@@ -33,15 +33,7 @@
                     <option value="rupture" {{ request('filtre') === 'rupture' ? 'selected' : '' }}>Rupture</option>
                 </select>
             </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Catégorie</label>
-                <select name="categorie_id" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <option value="">Toutes</option>
-                    @foreach($categories ?? [] as $cat)
-                        <option value="{{ $cat->id }}" {{ request('categorie_id') == $cat->id ? 'selected' : '' }}>{{ $cat->nom }}</option>
-                    @endforeach
-                </select>
-            </div>
+           
             <div class="flex items-end">
                 <button type="submit" class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Filtrer</button>
             </div>
@@ -55,7 +47,7 @@
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Valorisation stock (HT)</p>
-            <p class="text-2xl font-bold text-gray-900">{{ number_format($valorisationHt ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($valorisationHt ?? 0, 2, ',', ' ') }} FCFA</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Produits en alerte</p>
@@ -81,7 +73,6 @@
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Produit</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Catégorie</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Boutique</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Qté</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Seuil</th>
@@ -99,7 +90,7 @@
                         <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stockItem->quantite, 2, ',', ' ') }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ $stockItem->produit->seuil_alerte }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stockItem->produit->prix_achat, 2, ',', ' ') }} €</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stockItem->quantite * $stockItem->produit->prix_achat, 2, ',', ' ') }} €</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stockItem->quantite * $stockItem->produit->prix_achat, 2, ',', ' ') }} FCFA</td>
                         <td class="px-4 py-3">
                             @php
                                 $statut = 'normal';

@@ -8,6 +8,7 @@ use App\Models\Produit;
 use App\Models\Categorie;
 use App\Models\Marque;
 use App\Models\Unite;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
@@ -23,19 +24,15 @@ class ProduitController extends Controller
 
         $produits = Produit::query()
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
-            ->with(['categorie', 'marque', 'unite', 'stocks.boutique'])
+            ->with(['marque', 'unite', 'stocks.boutique'])
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%")->orWhere('code', 'like', "%{$request->search}%")->orWhere('code_barre', 'like', "%{$request->search}%"))
-            ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
-            ->when($request->marque_id, fn($q) => $q->where('marque_id', $request->marque_id))
             ->when($request->statut, fn($q) => $q->where('actif', $request->statut === 'actif'))
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
-        $categories = Categorie::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
-        $marques = Marque::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
 
-        return view('produits.index', compact('produits', 'categories', 'marques'));
+        return view('produits.index', compact('produits'));
     }
 
     /**
@@ -45,11 +42,9 @@ class ProduitController extends Controller
     {
         $boutiqueId = $this->getBoutiqueId();
 
-        $categories = Categorie::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
-        $marques = Marque::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
         $unites = Unite::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom', 'symbole']);
 
-        return view('produits.create', compact('categories', 'marques', 'unites'));
+        return view('produits.create', compact('unites'));
     }
 
     /**
@@ -74,7 +69,7 @@ class ProduitController extends Controller
      */
     public function show(Produit $produit)
     {
-        $produit->load(['categorie', 'marque', 'unite', 'stocks.boutique', 'lignesVente', 'lignesCommande']);
+        $produit->load(['unite', 'stocks.boutique', 'lignesVente', 'lignesCommande']);
         return view('produits.show', compact('produit'));
     }
 
@@ -102,9 +97,9 @@ class ProduitController extends Controller
         // Handle image upload
         if ($request->hasFile('image')) {
             // Delete old image if exists
-            if ($produit->image && \Storage::disk('public')->exists($produit->image)) {
-                \Storage::disk('public')->delete($produit->image);
-            }
+           if ($produit->image && Storage::disk('public')->exists($produit->image)) {
+            Storage::disk('public')->delete($produit->image);
+}
             $data['image'] = $request->file('image')->store('produits', 'public');
         }
 
@@ -124,9 +119,9 @@ class ProduitController extends Controller
         }
 
         // Delete image if exists
-        if ($produit->image && \Storage::disk('public')->exists($produit->image)) {
-            \Storage::disk('public')->delete($produit->image);
-        }
+        if ($produit->image && Storage::disk('public')->exists($produit->image)) {
+            Storage::disk('public')->delete($produit->image);
+}
 
         $produit->delete();
         return redirect()->route('produits.index')->with('success', 'Produit supprimé avec succès.');
@@ -142,27 +137,7 @@ class ProduitController extends Controller
         return redirect()->back()->with('success', 'Statut mis à jour avec succès.');
     }
 
-    /**
-     * Show stock details for a product.
-     */
-    public function stock(Produit $produit)
-    {
-        $produit->load('stocks.boutique');
-        return view('produits.stock', compact('produit'));
-    }
-
-    /**
-     * Show movement history for a product.
-     */
-    public function mouvements(Produit $produit)
-    {
-        $mouvements = $produit->mouvements()
-            ->with(['boutique', 'user'])
-            ->latest()
-            ->paginate(20);
-
-        return view('produits.mouvements', compact('produit', 'mouvements'));
-    }
+    
 
     /**
      * Search products for AJAX autocomplete.
@@ -173,10 +148,10 @@ class ProduitController extends Controller
 
         $produits = Produit::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->where('actif', true)
-            ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%")->orWhere('code', 'like', "%{$request->q}%")->orWhere('code_barre', 'like', "%{$request->q}%"))
-            ->with(['categorie', 'marque', 'unite'])
+            ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%")->orWhere( 'like', "%{$request->q}%")->orWhere( 'like', "%{$request->q}%"))
+            ->with(['unite'])
             ->limit(10)
-            ->get(['id', 'nom', 'code', 'code_barre', 'prix_vente', 'prix_vente_ttc', 'unite', 'tva_taux', 'categorie_id', 'marque_id']);
+            ->get(['id', 'nom',  'prix_vente', 'prix_vente_ttc', 'unite', 'tva_taux', 'marque_id']);
 
         return response()->json($produits);
     }

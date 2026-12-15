@@ -138,16 +138,7 @@
                     <span class="sidebar-text whitespace-nowrap">Produits</span>
                 </a>
 
-                <a href="{{ route('stock.index') }}"
-                   class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
-                          {{ request()->routeIs('stock*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
-                   title="Mouvements de stock">
-                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                    </svg>
-                    <span class="sidebar-text whitespace-nowrap">Mouvements de stock</span>
-                </a>
+               
 
                 <a href="{{ route('reapprovisionnement.index') }}"
                    class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
@@ -160,16 +151,7 @@
                     <span class="sidebar-text whitespace-nowrap">Réapprovisionnement</span>
                 </a>
 
-                <a href="{{ route('categories.index') }}"
-                   class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
-                          {{ request()->routeIs('categories*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
-                   title="Catégories & Marques">
-                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-                    </svg>
-                    <span class="sidebar-text whitespace-nowrap">Catégories & Marques</span>
-                </a>
+               
             </div>
         </div>
 
@@ -209,16 +191,7 @@
                     <span class="sidebar-text whitespace-nowrap">Boutiques</span>
                 </a>
 
-                <a href="{{ route('entreprises.index') }}"
-                   class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
-                          {{ request()->routeIs('entreprises*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
-                   title="Entreprise">
-                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>
-                    </svg>
-                    <span class="sidebar-text whitespace-nowrap">Entreprise</span>
-                </a>
+                
 
                 <a href="{{ route('rapports.index') }}"
                    class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors

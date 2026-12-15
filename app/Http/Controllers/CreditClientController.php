@@ -28,12 +28,13 @@ class CreditClientController extends Controller
     /**
      * Show the form for creating a new client credit.
      */
-    public function create()
-    {
-        $clients = \App\Models\Client::where('actif', true)->get();
-        $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
-        return view('credits-clients.create', compact('clients', 'boutiques'));
-    }
+  public function create()
+{
+    $clients = \App\Models\Client::where('statut', 'actif')->orderBy('nom')->get();
+    $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
+
+    return view('credits-clients.create', compact('clients', 'boutiques'));
+}
 
     public function edit(CreditClient $creditClient)
     {
