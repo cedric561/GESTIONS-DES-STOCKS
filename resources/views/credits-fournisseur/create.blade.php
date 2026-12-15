@@ -92,5 +92,46 @@
 @endsection
 
 @push('scripts')
-@vite('resources/js/pages/credits-fournisseur-create.js')
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('credit-fournisseur-form');
+
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const montant = document.getElementById('montant').value;
+                const dateEcheance = document.getElementById('date_echeance').value;
+                const fournisseurId = document.getElementById('fournisseur_id').value;
+                const boutiqueId = document.getElementById('boutique_id').value;
+
+                let hasError = false;
+                const errorMessages = [];
+
+                if (!fournisseurId) {
+                    errorMessages.push('Veuillez sélectionner un fournisseur');
+                    hasError = true;
+                }
+
+                if (!boutiqueId) {
+                    errorMessages.push('Veuillez sélectionner une boutique');
+                    hasError = true;
+                }
+
+                if (!montant || parseFloat(montant) <= 0) {
+                    errorMessages.push('Le montant doit être supérieur à 0');
+                    hasError = true;
+                }
+
+                if (!dateEcheance) {
+                    errorMessages.push('Veuillez sélectionner une date d\'échéance');
+                    hasError = true;
+                }
+
+                if (hasError) {
+                    e.preventDefault();
+                    alert(errorMessages.join('\n'));
+                }
+            });
+        }
+    });
+</script>
 @endpush

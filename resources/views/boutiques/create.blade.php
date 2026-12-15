@@ -85,5 +85,23 @@
 @endsection
 
 @push('scripts')
-@vite('resources/js/pages/boutiques-create.js')
+@if (file_exists(public_path('build/resources/js/pages/boutiques-create.js')))
+    @vite('resources/js/pages/boutiques-create.js')
+@else
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Simple form validation
+        const form = document.getElementById('boutique-form');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const nom = document.getElementById('nom').value.trim();
+                if (!nom) {
+                    e.preventDefault();
+                    alert('Le nom de la boutique est requis');
+                }
+            });
+        }
+    });
+</script>
+@endif
 @endpush

@@ -91,9 +91,18 @@ class RapportController extends Controller
 
         // Calculate totals on full query before pagination
         $nbProduitsStock = (clone $query)->count();
-        $valorisationHt = (clone $query)->join('produits', 'stock.produit_id', '=', 'produits.id')
-            ->sumRaw('stock.quantite * produits.prix_achat');
-        $nbAlerte = (clone $query)->whereRaw('quantite <= (SELECT seuil_alerte FROM produits WHERE id = stock.produit_id) AND quantite > 0')->count();
+        // Use separate query for valorisationHt to avoid ambiguous column names
+        $valorisationHt = \App\Models\Stock::query()
+            ->from('stocks as s')
+            ->join('produits as p', 's.produit_id', '=', 'p.id')
+            ->when($boutiqueId, fn($q) => $q->where('s.boutique_id', $boutiqueId))
+            ->when($request->categorie_id, fn($q) => $q->where('p.categorie_id', $request->categorie_id))
+            ->when($request->search, fn($q) => $q->where('p.nom', 'like', "%{$request->search}%"))
+            ->when($request->filtre === 'alerte', fn($q) => $q->whereRaw('s.quantite <= (SELECT seuil_alerte FROM produits WHERE id = s.produit_id) AND s.quantite > 0'))
+            ->when($request->filtre === 'rupture', fn($q) => $q->where('s.quantite', '<=', 0))
+            ->selectRaw('SUM(s.quantite * p.prix_achat) as total_ht')
+            ->value('total_ht');
+        $nbAlerte = (clone $query)->whereRaw('quantite <= (SELECT seuil_alerte FROM produits WHERE id = stocks.produit_id) AND quantite > 0')->count();
         $nbRupture = (clone $query)->where('quantite', '<=', 0)->count();
 
         $stocks = $query->paginate(15)->withQueryString();
@@ -342,13 +351,14 @@ class RapportController extends Controller
             ->withSum(['lignesVente as ca_ht' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
                 ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'total_ht')
             ->withSum(['lignesVente as cout_total' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
-                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'prix_achat');
+                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'prix_unitaire_ht');
 
         // Totaux on full query
         $totalProduits = (clone $query)->count();
-        $produitsVendus = (clone $query)->having('quantite_vendue', '>', 0)->count();
+        // Use subquery to filter by withCount alias
+        $produitsVendus = (clone $query)->where('quantite_vendue', '>', 0)->count();
         $produitsNonVendus = $totalProduits - $produitsVendus;
-        $margeMoyenne = $produitsVendus > 0 ? (clone $query)->having('quantite_vendue', '>', 0)->avg('marge_pourcent') : 0;
+        $margeMoyenne = $produitsVendus > 0 ? (clone $query)->where('quantite_vendue', '>', 0)->avg('marge_pourcent') : 0;
 
         $produits = $query->paginate(15)
             ->withQueryString();

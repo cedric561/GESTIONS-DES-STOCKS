@@ -69,5 +69,31 @@
 @endsection
 
 @push('scripts')
-@vite('resources/js/pages/boutiques.js')
+@if (file_exists(public_path('build/resources/js/pages/boutiques.js')))
+    @vite('resources/js/pages/boutiques.js')
+@else
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Boutiques page - simple interactions without dedicated JS module
+        const filterForm = document.getElementById('boutiques-filters');
+        if (filterForm) {
+            filterForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const formData = new FormData(this);
+                const params = new URLSearchParams(formData);
+                window.location.href = '/boutiques?' + params.toString();
+            });
+        }
+
+        // Row click
+        document.querySelectorAll('#boutiques-tbody tr[data-href]').forEach(row => {
+            row.style.cursor = 'pointer';
+            row.addEventListener('click', function(e) {
+                if (e.target.closest('a, button, .dropdown')) return;
+                window.location.href = this.dataset.href;
+            });
+        });
+    });
+</script>
+@endif
 @endpush
