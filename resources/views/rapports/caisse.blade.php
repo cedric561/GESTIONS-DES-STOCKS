@@ -42,19 +42,19 @@
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Total encaissé</p>
-            <p class="text-2xl font-bold text-green-600">{{ number_format($total_encaisse ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-green-600">{{ number_format($totalDepots ?? 0, 2, ',', ' ') }} €</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Total décaissé</p>
-            <p class="text-2xl font-bold text-red-600">{{ number_format($total_decaisser ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-red-600">{{ number_format($totalRetraits ?? 0, 2, ',', ' ') }} €</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Solde net</p>
-            <p class="text-2xl font-bold text-gray-900">{{ number_format(($total_encaisse ?? 0) - ($total_decaisser ?? 0), 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($solde ?? 0, 2, ',', ' ') }} €</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Nb sessions</p>
-            <p class="text-2xl font-bold text-gray-900">{{ $nb_sessions ?? 0 }}</p>
+            <p class="text-2xl font-bold text-gray-900">{{ $nbSessions ?? 0 }}</p>
         </div>
     </div>
 

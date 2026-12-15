@@ -33,6 +33,9 @@ class StoreProduitRequest extends FormRequest
             'reference' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'unite_id' => ['required', Rule::exists('unites', 'id')->where('boutique_id', $boutiqueId)],
+            // CORRECTION : sans cette règle, validated() supprimait "unite"
+            // et la base appliquait la valeur par défaut "pcs".
+            'unite' => ['required', 'string', 'max:50'],
             'prix_achat' => ['required', 'numeric', 'min:0'],
             'prix_vente' => ['required', 'numeric', 'min:0'],
             'prix_vente_ttc' => ['nullable', 'numeric', 'min:0'],
@@ -59,6 +62,7 @@ class StoreProduitRequest extends FormRequest
             'marque_id.exists' => 'La marque sélectionnée n\'existe pas.',
             'unite_id.required' => 'L\'unité est obligatoire.',
             'unite_id.exists' => 'L\'unité sélectionnée n\'existe pas ou n\'est pas active.',
+            'unite.required' => 'L\'unité est obligatoire.',
             'prix_achat.required' => 'Le prix d\'achat est obligatoire.',
             'prix_achat.numeric' => 'Le prix d\'achat doit être un nombre.',
             'prix_achat.min' => 'Le prix d\'achat ne peut pas être négatif.',
@@ -85,7 +89,7 @@ class StoreProduitRequest extends FormRequest
             $boutiqueId = \App\Models\Boutique::value('id');
         }
 
-        // Get unite symbole from unite_id
+        // Récupère le symbole de l'unité à partir de unite_id
         $uniteSymbole = null;
         if ($this->filled('unite_id')) {
             $unite = \App\Models\Unite::find($this->input('unite_id'));

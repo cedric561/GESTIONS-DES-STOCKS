@@ -39,6 +39,25 @@
         </form>
     </div>
 
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <p class="text-sm text-gray-500">Nb fournisseurs</p>
+            <p class="text-2xl font-bold text-gray-900">{{ $totalFournisseurs ?? 0 }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <p class="text-sm text-gray-500">Nb commandes</p>
+            <p class="text-2xl font-bold text-gray-900">{{ $totalCommandes ?? 0 }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <p class="text-sm text-gray-500">Achats HT</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($totalAchatsHt ?? 0, 2, ',', ' ') }} €</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <p class="text-sm text-gray-500">Achats TTC</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($totalAchatsTtc ?? 0, 2, ',', ' ') }} €</p>
+        </div>
+    </div>
+
     <div class="bg-white rounded-lg shadow-sm border border-gray-200">
         <div class="p-4 border-b border-gray-200 flex items-center justify-between">
             <h2 class="font-medium text-gray-900">Top Fournisseurs</h2>

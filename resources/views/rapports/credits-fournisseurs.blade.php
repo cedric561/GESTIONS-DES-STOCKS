@@ -43,19 +43,19 @@
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Dettes totales</p>
-            <p class="text-2xl font-bold text-gray-900">{{ number_format($dettes_totales ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($dettesTotales ?? 0, 2, ',', ' ') }} €</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">En retard</p>
-            <p class="text-2xl font-bold text-red-600">{{ number_format($en_retard ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-red-600">{{ number_format($enRetard ?? 0, 2, ',', ' ') }} €</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">À échéance (30j)</p>
-            <p class="text-2xl font-bold text-yellow-600">{{ number_format($a_echeance ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-yellow-600">{{ number_format($aEcheance ?? 0, 2, ',', ' ') }} €</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Nb crédits actifs</p>
-            <p class="text-2xl font-bold text-gray-900">{{ $nb_credits ?? 0 }}</p>
+            <p class="text-2xl font-bold text-gray-900">{{ $nbCredits ?? 0 }}</p>
         </div>
     </div>
 

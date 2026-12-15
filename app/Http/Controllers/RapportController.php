@@ -52,20 +52,21 @@ class RapportController extends Controller
         $boutiqueId = $this->getBoutiqueId();
         $boutiques = Boutique::where('statut', 'actif')->get();
 
-        $ventes = Vente::query()
+        $query = Vente::query()
             ->with(['boutique', 'client', 'utilisateur'])
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->date_debut, fn($q) => $q->whereDate('date_vente', '>=', $request->date_debut))
-            ->when($request->date_fin, fn($q) => $q->whereDate('date_vente', '<=', $request->date_fin))
-            ->latest('date_vente')
+            ->when($request->date_fin, fn($q) => $q->whereDate('date_vente', '<=', $request->date_fin));
+
+        // Totals on full query
+        $ca_ht = (clone $query)->sum('total_ht');
+        $ca_ttc = (clone $query)->sum('total_ttc');
+        $nb_ventes = (clone $query)->count();
+        $panier_moyen = $nb_ventes > 0 ? $ca_ttc / $nb_ventes : 0;
+
+        $ventes = $query->latest('date_vente')
             ->paginate(15)
             ->withQueryString();
-
-        // Calculer les totaux
-        $ca_ht = $ventes->sum('total_ht');
-        $ca_ttc = $ventes->sum('total_ttc');
-        $nb_ventes = $ventes->count();
-        $panier_moyen = $nb_ventes > 0 ? $ca_ttc / $nb_ventes : 0;
 
         return view('rapports.ventes', compact('ventes', 'boutiques', 'ca_ht', 'ca_ttc', 'nb_ventes', 'panier_moyen'));
     }
@@ -79,15 +80,25 @@ class RapportController extends Controller
         $boutiques = Boutique::where('statut', 'actif')->get();
         $categories = Categorie::where('actif', true)->get();
 
-        $produits = Produit::query()
-            ->with(['categorie', 'marque', 'unite', 'stocks' => fn($q) => $q->where('boutique_id', $boutiqueId)])
-            ->when($boutiqueId, fn($q) => $q->whereHas('stocks', fn($sq) => $sq->where('boutique_id', $boutiqueId)))
-            ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
-            ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%"))
-            ->paginate(15)
-            ->withQueryString();
+        $query = \App\Models\Stock::query()
+            ->with(['produit.categorie', 'produit.marque', 'produit.unite', 'boutique'])
+            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+            ->when($request->categorie_id, fn($q) => $q->whereHas('produit', fn($sq) => $sq->where('categorie_id', $request->categorie_id)))
+            ->when($request->search, fn($q) => $q->whereHas('produit', fn($sq) => $sq->where('nom', 'like', "%{$request->search}%")))
+            ->when($request->filtre === 'alerte', fn($q) => $q->whereRaw('quantite <= (SELECT seuil_alerte FROM produits WHERE id = stock.produit_id) AND quantite > 0'))
+            ->when($request->filtre === 'rupture', fn($q) => $q->where('quantite', '<=', 0))
+            ->latest('updated_at');
 
-        return view('rapports.stock', compact('produits', 'boutiques', 'categories'));
+        // Calculate totals on full query before pagination
+        $nbProduitsStock = (clone $query)->count();
+        $valorisationHt = (clone $query)->join('produits', 'stock.produit_id', '=', 'produits.id')
+            ->sumRaw('stock.quantite * produits.prix_achat');
+        $nbAlerte = (clone $query)->whereRaw('quantite <= (SELECT seuil_alerte FROM produits WHERE id = stock.produit_id) AND quantite > 0')->count();
+        $nbRupture = (clone $query)->where('quantite', '<=', 0)->count();
+
+        $stocks = $query->paginate(15)->withQueryString();
+
+        return view('rapports.stock', compact('stocks', 'boutiques', 'categories', 'nbProduitsStock', 'valorisationHt', 'nbAlerte', 'nbRupture'));
     }
 
     /**
@@ -120,22 +131,24 @@ class RapportController extends Controller
         $boutiques = Boutique::where('statut', 'actif')->get();
         $caisses = \App\Models\Caisse::where('actif', true)->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->get();
 
-        $mouvements = MouvementCaisse::query()
+        $query = MouvementCaisse::query()
             ->with(['session.caisse', 'user'])
             ->when($boutiqueId, fn($q) => $q->whereHas('session.caisse', fn($sq) => $sq->where('boutique_id', $boutiqueId)))
             ->when($request->date_debut, fn($q) => $q->whereDate('date_mouvement', '>=', $request->date_debut))
             ->when($request->date_fin, fn($q) => $q->whereDate('date_mouvement', '<=', $request->date_fin))
-            ->when($request->type, fn($q) => $q->where('type', $request->type))
-            ->latest('date_mouvement')
+            ->when($request->type, fn($q) => $q->where('type', $request->type));
+
+        // Calculate totals on full query before pagination
+        $totalDepots = (clone $query)->where('type', 'depot')->sum('montant');
+        $totalRetraits = (clone $query)->where('type', 'retrait')->sum('montant');
+        $solde = $totalDepots - $totalRetraits;
+        $nbSessions = (clone $query)->distinct('session_id')->count();
+
+        $mouvements = $query->latest('date_mouvement')
             ->paginate(15)
             ->withQueryString();
 
-        // Totaux
-        $totalDepots = $mouvements->where('type', 'depot')->sum('montant');
-        $totalRetraits = $mouvements->where('type', 'retrait')->sum('montant');
-        $solde = $totalDepots - $totalRetraits;
-
-        return view('rapports.caisse', compact('mouvements', 'boutiques', 'caisses', 'totalDepots', 'totalRetraits', 'solde'));
+        return view('rapports.caisse', compact('mouvements', 'boutiques', 'caisses', 'totalDepots', 'totalRetraits', 'solde', 'nbSessions'));
     }
 
     /**
@@ -147,19 +160,22 @@ class RapportController extends Controller
         $boutiques = Boutique::where('statut', 'actif')->get();
         $categories = \App\Models\DepenseCategorie::where('actif', true)->get();
 
-        $depenses = Depense::query()
+        $query = Depense::query()
             ->with(['categorie', 'boutique', 'utilisateur', 'modePaiement'])
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->date_debut, fn($q) => $q->whereDate('date_depense', '>=', $request->date_debut))
             ->when($request->date_fin, fn($q) => $q->whereDate('date_depense', '<=', $request->date_fin))
-            ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
-            ->latest('date_depense')
+            ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id));
+
+        $totalDepenses = (clone $query)->sum('montant_ttc');
+        $nbDepenses = (clone $query)->count();
+        $moyenneDepense = $nbDepenses > 0 ? $totalDepenses / $nbDepenses : 0;
+
+        $depenses = $query->latest('date_depense')
             ->paginate(15)
             ->withQueryString();
 
-        $totalDepenses = $depenses->sum('montant_ttc');
-
-        return view('rapports.depenses', compact('depenses', 'boutiques', 'categories', 'totalDepenses'));
+        return view('rapports.depenses', compact('depenses', 'boutiques', 'categories', 'totalDepenses', 'nbDepenses', 'moyenneDepense'));
     }
 
     /**
@@ -171,22 +187,29 @@ class RapportController extends Controller
         $boutiques = Boutique::where('statut', 'actif')->get();
         $clients = Client::where('actif', true)->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->get();
 
-        $credits = CreditClient::query()
+        $query = CreditClient::query()
             ->with(['client', 'boutique', 'vente', 'paiements'])
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->date_debut, fn($q) => $q->whereDate('date_emission', '>=', $request->date_debut))
             ->when($request->date_fin, fn($q) => $q->whereDate('date_emission', '<=', $request->date_fin))
-            ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
-            ->latest('date_emission')
+            ->when($request->statut, fn($q) => $q->where('statut', $request->statut));
+
+        // Totaux on full query
+        $totalCredits = (clone $query)->sum('montant');
+        $totalPaye = (clone $query)->sum('montant_paye');
+        $totalRestant = (clone $query)->sum('montant_restant');
+        $encoursTotal = (clone $query)->where('statut', '!=', 'solde')->sum('montant_restant');
+        $enRetard = (clone $query)->where('statut', 'en_retard')->sum('montant_restant');
+        $aEcheance = (clone $query)->where('statut', 'en_cours')
+            ->whereDate('date_echeance', '<=', now()->addDays(30))
+            ->sum('montant_restant');
+        $nbCredits = (clone $query)->where('statut', '!=', 'solde')->count();
+
+        $credits = $query->latest('date_emission')
             ->paginate(15)
             ->withQueryString();
 
-        // Totaux
-        $totalCredits = $credits->sum('montant');
-        $totalPaye = $credits->sum('montant_paye');
-        $totalRestant = $credits->sum('montant_restant');
-
-        return view('rapports.credits-clients', compact('credits', 'boutiques', 'clients', 'totalCredits', 'totalPaye', 'totalRestant'));
+        return view('rapports.credits-clients', compact('credits', 'boutiques', 'clients', 'totalCredits', 'totalPaye', 'totalRestant', 'encoursTotal', 'enRetard', 'aEcheance', 'nbCredits'));
     }
 
     /**
@@ -198,22 +221,29 @@ class RapportController extends Controller
         $boutiques = Boutique::where('statut', 'actif')->get();
         $fournisseurs = Fournisseur::where('actif', true)->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->get();
 
-        $credits = CreditFournisseur::query()
+        $query = CreditFournisseur::query()
             ->with(['fournisseur', 'boutique', 'bonCommande', 'paiements'])
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->date_debut, fn($q) => $q->whereDate('date_emission', '>=', $request->date_debut))
             ->when($request->date_fin, fn($q) => $q->whereDate('date_emission', '<=', $request->date_fin))
-            ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
-            ->latest('date_emission')
+            ->when($request->statut, fn($q) => $q->where('statut', $request->statut));
+
+        // Totaux on full query
+        $totalCredits = (clone $query)->sum('montant');
+        $totalPaye = (clone $query)->sum('montant_paye');
+        $totalRestant = (clone $query)->sum('montant_restant');
+        $dettesTotales = (clone $query)->where('statut', '!=', 'solde')->sum('montant_restant');
+        $enRetard = (clone $query)->where('statut', 'en_retard')->sum('montant_restant');
+        $aEcheance = (clone $query)->where('statut', 'en_cours')
+            ->whereDate('date_echeance', '<=', now()->addDays(30))
+            ->sum('montant_restant');
+        $nbCredits = (clone $query)->where('statut', '!=', 'solde')->count();
+
+        $credits = $query->latest('date_emission')
             ->paginate(15)
             ->withQueryString();
 
-        // Totaux
-        $totalCredits = $credits->sum('montant');
-        $totalPaye = $credits->sum('montant_paye');
-        $totalRestant = $credits->sum('montant_restant');
-
-        return view('rapports.credits-fournisseurs', compact('credits', 'boutiques', 'fournisseurs', 'totalCredits', 'totalPaye', 'totalRestant'));
+        return view('rapports.credits-fournisseurs', compact('credits', 'boutiques', 'fournisseurs', 'totalCredits', 'totalPaye', 'totalRestant', 'dettesTotales', 'enRetard', 'aEcheance', 'nbCredits'));
     }
 
     /**
@@ -235,7 +265,7 @@ class RapportController extends Controller
         $boutiqueId = $this->getBoutiqueId();
         $boutiques = Boutique::where('statut', 'actif')->get();
 
-        $clients = Client::query()
+        $query = Client::query()
             ->with(['boutique', 'ventes', 'credits'])
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%"))
@@ -243,11 +273,23 @@ class RapportController extends Controller
                 ->when($request->date_fin, fn($sq) => $sq->whereDate('date_vente', '<=', $request->date_fin))])
             ->withSum(['ventes as ca_ht' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereDate('date_vente', '>=', $request->date_debut))
                 ->when($request->date_fin, fn($sq) => $sq->whereDate('date_vente', '<=', $request->date_fin))], 'total_ht')
-            ->withSum(['credits as credit_encours' => fn($q) => $q->where('statut', '!=', 'solde')], 'montant_restant')
-            ->paginate(15)
+            ->withSum(['credits as credit_encours' => fn($q) => $q->where('statut', '!=', 'solde')], 'montant_restant');
+
+        // Totaux on full query
+        $totalClients = (clone $query)->count();
+        $totalCa = (clone $query)->sum('ca_ht');
+
+        $clients = $query->paginate(15)
             ->withQueryString();
 
-        return view('rapports.clients', compact('clients', 'boutiques'));
+        // Calculate panier_moyen and last purchase
+        $clients->getCollection()->transform(function ($client) {
+            $client->panier_moyen = $client->nb_ventes > 0 ? ($client->ca_ht ?? 0) / $client->nb_ventes : 0;
+            $client->dernier_achat = $client->ventes()->latest('date_vente')->first()?->date_vente;
+            return $client;
+        });
+
+        return view('rapports.clients', compact('clients', 'boutiques', 'totalClients', 'totalCa'));
     }
 
     /**
@@ -258,7 +300,7 @@ class RapportController extends Controller
         $boutiqueId = $this->getBoutiqueId();
         $boutiques = Boutique::where('statut', 'actif')->get();
 
-        $fournisseurs = Fournisseur::query()
+        $query = Fournisseur::query()
             ->with(['boutique', 'credits'])
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%"))
@@ -267,11 +309,18 @@ class RapportController extends Controller
             ->withSum(['credits as achats_ht' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereDate('date_echeance', '>=', $request->date_debut))
                 ->when($request->date_fin, fn($sq) => $sq->whereDate('date_echeance', '<=', $request->date_fin))], 'montant_initial')
             ->withSum(['credits as achats_ttc' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereDate('date_echeance', '>=', $request->date_debut))
-                ->when($request->date_fin, fn($sq) => $sq->whereDate('date_echeance', '<=', $request->date_fin))], 'montant_initial')
-            ->paginate(15)
+                ->when($request->date_fin, fn($sq) => $sq->whereDate('date_echeance', '<=', $request->date_fin))], 'montant_initial');
+
+        // Totaux on full query
+        $totalFournisseurs = (clone $query)->count();
+        $totalCommandes = (clone $query)->sum('commandes_count');
+        $totalAchatsHt = (clone $query)->sum('achats_ht');
+        $totalAchatsTtc = (clone $query)->sum('achats_ttc');
+
+        $fournisseurs = $query->paginate(15)
             ->withQueryString();
 
-        return view('rapports.fournisseurs', compact('fournisseurs', 'boutiques'));
+        return view('rapports.fournisseurs', compact('fournisseurs', 'boutiques', 'totalFournisseurs', 'totalCommandes', 'totalAchatsHt', 'totalAchatsTtc'));
     }
 
     /**
@@ -283,7 +332,7 @@ class RapportController extends Controller
         $boutiques = Boutique::where('statut', 'actif')->get();
         $categories = Categorie::where('actif', true)->get();
 
-        $produits = Produit::query()
+        $query = Produit::query()
             ->with(['categorie', 'marque', 'unite', 'stocks' => fn($q) => $q->where('boutique_id', $boutiqueId)])
             ->when($boutiqueId, fn($q) => $q->whereHas('stocks', fn($sq) => $sq->where('boutique_id', $boutiqueId)))
             ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
@@ -293,15 +342,25 @@ class RapportController extends Controller
             ->withSum(['lignesVente as ca_ht' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
                 ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'total_ht')
             ->withSum(['lignesVente as cout_total' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
-                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'prix_achat')
-            ->paginate(15)
+                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'prix_achat');
+
+        // Totaux on full query
+        $totalProduits = (clone $query)->count();
+        $produitsVendus = (clone $query)->having('quantite_vendue', '>', 0)->count();
+        $produitsNonVendus = $totalProduits - $produitsVendus;
+        $margeMoyenne = $produitsVendus > 0 ? (clone $query)->having('quantite_vendue', '>', 0)->avg('marge_pourcent') : 0;
+
+        $produits = $query->paginate(15)
             ->withQueryString();
 
-        // Calculer les totaux pour les stats
-        $totalProduits = $produits->count();
-        $produitsVendus = $produits->filter(fn($p) => ($p->quantite_vendue ?? 0) > 0)->count();
-        $produitsNonVendus = $totalProduits - $produitsVendus;
-        $margeMoyenne = $produitsVendus > 0 ? $produits->filter(fn($p) => ($p->quantite_vendue ?? 0) > 0)->avg('marge_pourcent') : 0;
+        // Calculer marge_pourcent pour chaque produit
+        $produits->getCollection()->transform(function ($produit) {
+            $ca = $produit->ca_ht ?? 0;
+            $cout = $produit->cout_total ?? 0;
+            $produit->marge_euro = $ca - $cout;
+            $produit->marge_pourcent = $ca > 0 ? (($ca - $cout) / $ca) * 100 : 0;
+            return $produit;
+        });
 
         return view('rapports.produits', compact('produits', 'boutiques', 'categories', 'totalProduits', 'produitsVendus', 'produitsNonVendus', 'margeMoyenne'));
     }
@@ -316,7 +375,7 @@ class RapportController extends Controller
 
         $groupBy = $request->get('group_by', 'categorie');
 
-        $query = VenteLigne::query()
+        $baseQuery = VenteLigne::query()
             ->join('ventes', 'vente_lignes.vente_id', '=', 'ventes.id')
             ->join('produits', 'vente_lignes.produit_id', '=', 'produits.id')
             ->when($boutiqueId, fn($q) => $q->where('ventes.boutique_id', $boutiqueId))
@@ -324,6 +383,8 @@ class RapportController extends Controller
             ->when($request->date_fin, fn($q) => $q->whereDate('ventes.date_vente', '<=', $request->date_fin))
             ->where('ventes.statut', 'validee');
 
+        // Build select/groupBy based on groupBy parameter
+        $query = clone $baseQuery;
         switch ($groupBy) {
             case 'produit':
                 $query->selectRaw('produits.nom as groupe, COUNT(*) as nb_ventes, SUM(vente_lignes.quantite) as quantite_totale, SUM(vente_lignes.total_ht) as ca_ht, SUM(vente_lignes.prix_unitaire_ht * vente_lignes.quantite) as cout_total')
@@ -344,6 +405,19 @@ class RapportController extends Controller
                     ->groupBy('categories.id', 'categories.nom');
         }
 
+        // Totals on full query (without pagination)
+        $totalsQuery = clone $query;
+        $caTotal = $totalsQuery->sum('ca_ht');
+
+        $totalsQuery = clone $query;
+        $totalsQuery->get()->transform(function ($item) {
+            $item->marge_euro = ($item->ca_ht ?? 0) - ($item->cout_total ?? 0);
+            return $item;
+        });
+        $margeTotale = $totalsQuery->sum('marge_euro');
+
+        $margeGlobale = $caTotal > 0 ? ($margeTotale / $caTotal) * 100 : 0;
+
         $marges = $query->paginate(15)->withQueryString();
 
         // Ajouter marge calculée
@@ -353,10 +427,6 @@ class RapportController extends Controller
             return $item;
         });
 
-        // Totaux globaux
-        $caTotal = $marges->sum('ca_ht');
-        $margeTotale = $marges->sum('marge_euro');
-        $margeGlobale = $caTotal > 0 ? ($margeTotale / $caTotal) * 100 : 0;
         $nbLignes = $marges->sum('nb_ventes');
 
         return view('rapports.marges', compact('marges', 'boutiques', 'caTotal', 'margeTotale', 'margeGlobale', 'nbLignes'));
@@ -372,18 +442,24 @@ class RapportController extends Controller
 
         $tri = $request->get('tri', 'quantite');
 
-        $topProduits = Produit::query()
+        $query = Produit::query()
             ->with(['categorie', 'stocks' => fn($q) => $q->where('boutique_id', $boutiqueId)])
             ->when($boutiqueId, fn($q) => $q->whereHas('stocks', fn($sq) => $sq->where('boutique_id', $boutiqueId)))
             ->withCount(['lignesVente as quantite_vendue' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
                 ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))])
             ->withSum(['lignesVente as ca_ht' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
                 ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'total_ht')
-            ->withSum(['lignesVente as marge_euro' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
-                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'prix_achat')
-            ->orderBy($tri === 'quantite' ? 'quantite_vendue' : ($tri === 'ca' ? 'ca_ht' : ($tri === 'marge' ? 'marge_euro' : ($tri === 'marge_pct' ? 'marge_pourcent' : 'stock_actuel'))), 'desc')
-            ->paginate(15)
-            ->withQueryString();
+            ->withSum(['lignesVente as cout_total' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
+                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'prix_achat');
+
+        // Order by
+        $orderBy = $tri === 'quantite' ? 'quantite_vendue' : ($tri === 'ca' ? 'ca_ht' : ($tri === 'marge' ? 'cout_total' : ($tri === 'marge_pct' ? 'marge_pourcent' : 'stock_actuel')));
+        $query->orderBy($orderBy, 'desc');
+
+        // Totals on full query
+        $totalProduits = (clone $query)->count();
+
+        $topProduits = $query->paginate(15)->withQueryString();
 
         // Calculer marge_pourcent pour chaque produit
         $topProduits->getCollection()->transform(function ($produit) {
@@ -396,7 +472,6 @@ class RapportController extends Controller
             return $produit;
         });
 
-        $totalProduits = $topProduits->total();
         $topCaProduit = $topProduits->first();
         $topMargeProduit = $topProduits->sortByDesc('marge_pourcent')->first();
 
@@ -413,28 +488,33 @@ class RapportController extends Controller
 
         $tri = $request->get('tri', 'ca');
 
-        $topClients = Client::query()
+        $query = Client::query()
             ->with(['boutique', 'credits'])
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
             ->withCount(['ventes as nb_ventes' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereDate('date_vente', '>=', $request->date_debut))
                 ->when($request->date_fin, fn($sq) => $sq->whereDate('date_vente', '<=', $request->date_fin))])
             ->withSum(['ventes as ca_ht' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereDate('date_vente', '>=', $request->date_debut))
                 ->when($request->date_fin, fn($sq) => $sq->whereDate('date_vente', '<=', $request->date_fin))], 'total_ht')
-            ->withSum(['ventes as marge_euro' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereDate('date_vente', '>=', $request->date_debut))
+            ->withSum(['ventes as cout_total' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereDate('date_vente', '>=', $request->date_debut))
                 ->when($request->date_fin, fn($sq) => $sq->whereDate('date_vente', '<=', $request->date_fin))], 'prix_achat')
             ->withSum(['credits as credit_encours' => fn($q) => $q->where('statut', '!=', 'solde')], 'montant_restant')
             ->when($tri === 'ca', fn($q) => $q->orderBy('ca_ht', 'desc'))
-            ->when($tri === 'marge', fn($q) => $q->orderBy('marge_euro', 'desc'))
+            ->when($tri === 'marge', fn($q) => $q->orderBy('cout_total', 'desc'))
             ->when($tri === 'nb_ventes', fn($q) => $q->orderBy('nb_ventes', 'desc'))
             ->when($tri === 'credit', fn($q) => $q->orderBy('credit_encours', 'desc'))
-            ->when($tri === 'anciennete', fn($q) => $q->orderBy('created_at', 'asc'))
-            ->paginate(15)
-            ->withQueryString();
+            ->when($tri === 'anciennete', fn($q) => $q->orderBy('created_at', 'asc'));
+
+        // Totals on full query
+        $clientsActifs = (clone $query)->count();
+        $creditTotal = (clone $query)->sum('credit_encours');
+        $caTotal = (clone $query)->sum('ca_ht');
+
+        $topClients = $query->paginate(15)->withQueryString();
 
         // Calculer marge_pourcent pour chaque client
         $topClients->getCollection()->transform(function ($client) {
             $ca = $client->ca_ht ?? 0;
-            $cout = $client->marge_euro ?? 0; // Note: here marge_euro is actually cout_total from the sum
+            $cout = $client->cout_total ?? 0;
             $client->marge_euro = $ca - $cout;
             $client->marge_pourcent = $ca > 0 ? (($ca - $cout) / $ca) * 100 : 0;
             $client->credit_encours = $client->credit_encours ?? 0;
@@ -442,10 +522,8 @@ class RapportController extends Controller
             return $client;
         });
 
-        $clientsActifs = $topClients->total();
         $topCaClient = $topClients->first();
-        $creditTotal = $topClients->sum('credit_encours');
-        $panierMoyen = $clientsActifs > 0 ? $topClients->sum('ca_ht') / $clientsActifs : 0;
+        $panierMoyen = $clientsActifs > 0 ? $caTotal / $clientsActifs : 0;
 
         return view('rapports.top-clients', compact('topClients', 'boutiques', 'clientsActifs', 'topCaClient', 'creditTotal', 'panierMoyen'));
     }

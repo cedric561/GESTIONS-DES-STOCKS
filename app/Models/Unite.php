@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Unite extends Model
 {
@@ -19,14 +20,12 @@ class Unite extends Model
         'actif' => 'boolean',
     ];
 
-    public function setSymboleAttribute($value)
+    protected function symbole(): Attribute
     {
-        $this->attributes['symbole'] = strtoupper($value);
-    }
-
-    public function getSymboleAttribute($value)
-    {
-        return strtoupper($value);
+        return Attribute::make(
+            get: fn ($value) => strtoupper($value),
+            set: fn ($value) => strtoupper($value),
+        );
     }
 
     public function boutique()

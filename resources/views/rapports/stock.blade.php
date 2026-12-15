@@ -51,19 +51,19 @@
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Produits en stock</p>
-            <p class="text-2xl font-bold text-gray-900">{{ $nb_produits_stock ?? 0 }}</p>
+            <p class="text-2xl font-bold text-gray-900">{{ $nbProduitsStock ?? 0 }}</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Valorisation stock (HT)</p>
-            <p class="text-2xl font-bold text-gray-900">{{ number_format($valorisation_ht ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($valorisationHt ?? 0, 2, ',', ' ') }} €</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Produits en alerte</p>
-            <p class="text-2xl font-bold text-red-600">{{ $nb_alerte ?? 0 }}</p>
+            <p class="text-2xl font-bold text-red-600">{{ $nbAlerte ?? 0 }}</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Produits en rupture</p>
-            <p class="text-2xl font-bold text-red-600">{{ $nb_rupture ?? 0 }}</p>
+            <p class="text-2xl font-bold text-red-600">{{ $nbRupture ?? 0 }}</p>
         </div>
     </div>
 
@@ -91,23 +91,23 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
-                    @forelse($stocks ?? [] as $stock)
+                    @forelse($stocks ?? [] as $stockItem)
                     <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3 text-sm text-gray-900">{{ $stock->produit->nom }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-900">{{ $stock->produit->categorie->nom ?? '-' }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-900">{{ $stock->boutique->nom }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stock->quantite, 2, ',', ' ') }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ $stock->produit->seuil_alerte }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stock->produit->prix_achat, 2, ',', ' ') }} €</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stock->quantite * $stock->produit->prix_achat, 2, ',', ' ') }} €</td>
+                        <td class="px-4 py-3 text-sm text-gray-900">{{ $stockItem->produit->nom }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-900">{{ $stockItem->produit->categorie->nom ?? '-' }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-900">{{ $stockItem->boutique->nom }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stockItem->quantite, 2, ',', ' ') }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ $stockItem->produit->seuil_alerte }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stockItem->produit->prix_achat, 2, ',', ' ') }} €</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($stockItem->quantite * $stockItem->produit->prix_achat, 2, ',', ' ') }} €</td>
                         <td class="px-4 py-3">
                             @php
                                 $statut = 'normal';
                                 $class = 'bg-green-100 text-green-800';
-                                if ($stock->quantite <= 0) {
+                                if ($stockItem->quantite <= 0) {
                                     $statut = 'Rupture';
                                     $class = 'bg-red-100 text-red-800';
-                                } elseif ($stock->quantite <= $stock->produit->seuil_alerte) {
+                                } elseif ($stockItem->quantite <= $stockItem->produit->seuil_alerte) {
                                     $statut = 'Alerte';
                                     $class = 'bg-yellow-100 text-yellow-800';
                                 }

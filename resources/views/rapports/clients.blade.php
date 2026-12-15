@@ -39,6 +39,17 @@
         </form>
     </div>
 
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <p class="text-sm text-gray-500">Total Clients</p>
+            <p class="text-2xl font-bold text-gray-900">{{ $totalClients ?? 0 }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <p class="text-sm text-gray-500">CA Total HT</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($totalCa ?? 0, 2, ',', ' ') }} €</p>
+        </div>
+    </div>
+
     <div class="bg-white rounded-lg shadow-sm border border-gray-200">
         <div class="p-4 border-b border-gray-200 flex items-center justify-between">
             <h2 class="font-medium text-gray-900">Top Clients</h2>
@@ -56,7 +67,6 @@
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Client</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Nb achats</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">CA HT</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">CA TTC</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Panier moyen</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dernier achat</th>
                     </tr>
@@ -66,9 +76,8 @@
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $index + 1 }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900">{{ $client->nom }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ $client->ventes_count ?? 0 }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ $client->nb_ventes ?? 0 }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($client->ca_ht ?? 0, 2, ',', ' ') }} €</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($client->ca_ttc ?? 0, 2, ',', ' ') }} €</td>
                         <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($client->panier_moyen ?? 0, 2, ',', ' ') }} €</td>
                         <td class="px-4 py-3 text-sm text-gray-900">{{ $client->dernier_achat?->format('d/m/Y') ?? '-' }}</td>
                     </tr>

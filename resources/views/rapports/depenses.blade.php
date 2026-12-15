@@ -42,15 +42,15 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Total dépenses</p>
-            <p class="text-2xl font-bold text-red-600">{{ number_format($total_depenses ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-red-600">{{ number_format($totalDepenses ?? 0, 2, ',', ' ') }} €</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Nombre de dépenses</p>
-            <p class="text-2xl font-bold text-gray-900">{{ $nb_depenses ?? 0 }}</p>
+            <p class="text-2xl font-bold text-gray-900">{{ $nbDepenses ?? 0 }}</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <p class="text-sm text-gray-500">Moyenne par dépense</p>
-            <p class="text-2xl font-bold text-gray-900">{{ number_format($moyenne_depense ?? 0, 2, ',', ' ') }} €</p>
+            <p class="text-2xl font-bold text-gray-900">{{ number_format($moyenneDepense ?? 0, 2, ',', ' ') }} €</p>
         </div>
     </div>
 
