@@ -19,6 +19,16 @@ class Unite extends Model
         'actif' => 'boolean',
     ];
 
+    public function setSymboleAttribute($value)
+    {
+        $this->attributes['symbole'] = strtoupper($value);
+    }
+
+    public function getSymboleAttribute($value)
+    {
+        return strtoupper($value);
+    }
+
     public function boutique()
     {
         return $this->belongsTo(Boutique::class);

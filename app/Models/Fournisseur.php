@@ -12,7 +12,7 @@ class Fournisseur extends Model
     protected $table = 'fournisseurs';
 
     protected $fillable = [
-        'boutique_id', 'nom', 'code', 'adresse', 'telephone', 'email',
+        'boutique_id', 'nom', 'code', 'adresse', 'ville', 'code_postal', 'telephone', 'telefa', 'email',
         'contact_nom', 'rc_numero', 'nif_numero', 'rib', 'banque',
         'encours_max', 'statut'
     ];

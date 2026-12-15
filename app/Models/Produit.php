@@ -13,9 +13,9 @@ class Produit extends Model
 
     protected $fillable = [
         'boutique_id', 'categorie_id', 'marque_id', 'code', 'nom',
-        'description', 'unite', 'prix_achat', 'prix_vente', 'prix_vente_ttc',
+        'reference', 'description', 'unite', 'prix_achat', 'prix_vente', 'prix_vente_ttc',
         'tva_taux', 'seuil_alerte', 'stock_max', 'code_barre', 'image',
-        'actif', 'gerez_stock'
+        'actif', 'gerez_stock', 'est_service'
     ];
 
     protected $casts = [
@@ -27,6 +27,7 @@ class Produit extends Model
         'stock_max' => 'integer',
         'actif' => 'boolean',
         'gerez_stock' => 'boolean',
+        'est_service' => 'boolean',
     ];
 
     public function boutique()

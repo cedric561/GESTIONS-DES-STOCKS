@@ -22,7 +22,17 @@ class ProduitTest extends TestCase
 
         $this->categorie = Categorie::factory()->create(['boutique_id' => $this->user->boutique_id, 'actif' => true]);
         $this->marque = Marque::factory()->create(['boutique_id' => $this->user->boutique_id, 'actif' => true]);
-        $this->unite = Unite::factory()->create(['boutique_id' => $this->user->boutique_id, 'actif' => true]);
+        // Create unite with fixed symbole - factory may not respect fixed symbole due to faker unique()
+        $this->unite = Unite::create([
+            'boutique_id' => $this->user->boutique_id,
+            'nom' => 'Pièce',
+            'symbole' => 'PCS',
+            'actif' => true,
+        ]);
+
+        // Debug: Check what symbole is stored in the unite
+        $this->unite->refresh();
+        \Log::info('Unite created in setUp - ID: ' . $this->unite->id . ', symbole: ' . $this->unite->symbole . ', raw: ' . ($this->unite->getRawOriginal('symbole') ?? 'none'));
     }
 
     public function test_produits_index_displays_list(): void
@@ -45,6 +55,10 @@ class ProduitTest extends TestCase
 
     public function test_can_create_produit_with_valid_data(): void
     {
+        // Debug: Check what symbole is stored
+        $this->unite->refresh();
+        \Log::info('Unite symbole in test: ' . $this->unite->symbole);
+
         $response = $this->post(route('produits.store'), [
             'nom' => 'Nouveau Produit',
             'code' => 'PROD001',
@@ -56,17 +70,22 @@ class ProduitTest extends TestCase
             'stock_alerte' => 5,
             'categorie_id' => $this->categorie->id,
             'marque_id' => $this->marque->id,
-            'unite' => $this->unite->symbole,
+            'unite_id' => $this->unite->id,
             'actif' => true,
         ]);
 
         $response->assertRedirect(route('produits.index'));
         $response->assertSessionHas('success');
 
+        // Debug: Check what's actually in database
+        $produit = \App\Models\Produit::where('code', 'PROD001')->first();
+        \Log::info('Produit unite in DB: ' . ($produit ? $produit->unite : 'NOT FOUND'));
+
         $this->assertDatabaseHas('produits', [
             'nom' => 'Nouveau Produit',
             'code' => 'PROD001',
             'boutique_id' => $this->user->boutique_id,
+            'unite' => $this->unite->symbole,
         ]);
     }
 
@@ -136,7 +155,7 @@ class ProduitTest extends TestCase
             'stock_alerte' => 10,
             'categorie_id' => $this->categorie->id,
             'marque_id' => $this->marque->id,
-            'unite' => $this->unite->symbole,
+            'unite_id' => $this->unite->id,
             'actif' => false,
         ]);
 
