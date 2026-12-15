@@ -77,6 +77,7 @@ Organisation. Signale toute dépendance avant de supprimer.
 
 ORDRE DES MODULES
 1. Migrations et modèles ($fillable, relations)
+
 2. Boutique active (connexion, session, sélecteur)
 3. Produits  4. Clients  5. Fournisseurs
 6. Stock, mouvements, réapprovisionnement
