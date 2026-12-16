@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Categorie;
-use App\Models\Marque;
 use App\Models\Produit;
 use App\Models\Unite;
 use App\Models\User;
@@ -20,8 +18,6 @@ class ProduitTest extends TestCase
         $this->user = User::factory()->create();
         $this->actingAs($this->user);
 
-        $this->categorie = Categorie::factory()->create(['boutique_id' => $this->user->boutique_id, 'actif' => true]);
-        $this->marque = Marque::factory()->create(['boutique_id' => $this->user->boutique_id, 'actif' => true]);
         // Create unite with fixed symbole - factory may not respect fixed symbole due to faker unique()
         $this->unite = Unite::create([
             'boutique_id' => $this->user->boutique_id,
@@ -61,15 +57,11 @@ class ProduitTest extends TestCase
 
         $response = $this->post(route('produits.store'), [
             'nom' => 'Nouveau Produit',
-            'code' => 'PROD001',
-            'code_barre' => '1234567890123',
             'prix_achat' => 1000,
             'prix_vente' => 1500,
             'prix_vente_ttc' => 1800,
             'tva_taux' => 18,
             'stock_alerte' => 5,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite_id' => $this->unite->id,
             'actif' => true,
         ]);
@@ -78,12 +70,11 @@ class ProduitTest extends TestCase
         $response->assertSessionHas('success');
 
         // Debug: Check what's actually in database
-        $produit = \App\Models\Produit::where('code', 'PROD001')->first();
+        $produit = \App\Models\Produit::where('nom', 'Nouveau Produit')->first();
         \Log::info('Produit unite in DB: ' . ($produit ? $produit->unite : 'NOT FOUND'));
 
         $this->assertDatabaseHas('produits', [
             'nom' => 'Nouveau Produit',
-            'code' => 'PROD001',
             'boutique_id' => $this->user->boutique_id,
             'unite' => $this->unite->symbole,
         ]);
@@ -93,11 +84,10 @@ class ProduitTest extends TestCase
     {
         $response = $this->post(route('produits.store'), [
             'nom' => '',
-            'code' => '',
             'prix_vente' => -100,
         ]);
 
-        $response->assertSessionHasErrors(['nom', 'code', 'prix_vente']);
+        $response->assertSessionHasErrors(['nom', 'prix_vente']);
     }
 
     public function test_produits_show_displays_produit(): void
@@ -105,8 +95,6 @@ class ProduitTest extends TestCase
         $produit = Produit::factory()->create([
             'boutique_id' => $this->user->boutique_id,
             'nom' => 'Produit Test',
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite' => $this->unite->symbole,
         ]);
 
@@ -121,8 +109,6 @@ class ProduitTest extends TestCase
     {
         $produit = Produit::factory()->create([
             'boutique_id' => $this->user->boutique_id,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite' => $this->unite->symbole,
         ]);
 
@@ -139,22 +125,16 @@ class ProduitTest extends TestCase
             'boutique_id' => $this->user->boutique_id,
             'nom' => 'Ancien Nom',
             'prix_vente' => 1000,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite' => $this->unite->symbole,
         ]);
 
         $response = $this->put(route('produits.update', $produit), [
             'nom' => 'Nouveau Nom',
-            'code' => $produit->code,
-            'code_barre' => $produit->code_barre,
             'prix_achat' => 1200,
             'prix_vente' => 2000,
             'prix_vente_ttc' => 2360,
             'tva_taux' => 18,
             'stock_alerte' => 10,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite_id' => $this->unite->id,
             'actif' => false,
         ]);
@@ -174,8 +154,6 @@ class ProduitTest extends TestCase
     {
         $produit = Produit::factory()->create([
             'boutique_id' => $this->user->boutique_id,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite' => $this->unite->symbole,
         ]);
 
@@ -191,8 +169,6 @@ class ProduitTest extends TestCase
     {
         $produit = Produit::factory()->create([
             'boutique_id' => $this->user->boutique_id,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite' => $this->unite->symbole,
         ]);
 
@@ -215,8 +191,6 @@ class ProduitTest extends TestCase
         $produit = Produit::factory()->create([
             'boutique_id' => $this->user->boutique_id,
             'actif' => true,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite' => $this->unite->symbole,
         ]);
 
@@ -236,19 +210,13 @@ class ProduitTest extends TestCase
         Produit::factory()->create([
             'boutique_id' => $this->user->boutique_id,
             'nom' => 'Ordinateur Portable',
-            'code' => 'ORD001',
             'actif' => true,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite' => $this->unite->symbole,
         ]);
         Produit::factory()->create([
             'boutique_id' => $this->user->boutique_id,
             'nom' => 'Souris Sans Fil',
-            'code' => 'SOU001',
             'actif' => true,
-            'categorie_id' => $this->categorie->id,
-            'marque_id' => $this->marque->id,
             'unite' => $this->unite->symbole,
         ]);
 
@@ -262,12 +230,10 @@ class ProduitTest extends TestCase
     public function test_boutique_isolation_produits(): void
     {
         $otherUser = User::factory()->create();
-        $otherCategorie = Categorie::factory()->create(['boutique_id' => $otherUser->boutique_id, 'actif' => true]);
-        $otherMarque = Marque::factory()->create(['boutique_id' => $otherUser->boutique_id, 'actif' => true]);
         $otherUnite = Unite::factory()->create(['boutique_id' => $otherUser->boutique_id, 'actif' => true]);
 
-        Produit::factory()->create(['boutique_id' => $this->user->boutique_id, 'nom' => 'Mon Produit', 'categorie_id' => $this->categorie->id, 'marque_id' => $this->marque->id, 'unite' => $this->unite->symbole]);
-        Produit::factory()->create(['boutique_id' => $otherUser->boutique_id, 'nom' => 'Autre Produit', 'categorie_id' => $otherCategorie->id, 'marque_id' => $otherMarque->id, 'unite' => $otherUnite->symbole]);
+        Produit::factory()->create(['boutique_id' => $this->user->boutique_id, 'nom' => 'Mon Produit', 'unite' => $this->unite->symbole]);
+        Produit::factory()->create(['boutique_id' => $otherUser->boutique_id, 'nom' => 'Autre Produit', 'unite' => $otherUnite->symbole]);
 
         $response = $this->get(route('produits.index'));
 
