@@ -87,11 +87,7 @@ class StoreClientRequest extends FormRequest
                 Rule::in(['actif', 'inactif', 'bloque'])
             ],
 
-            'boutique_preferee_id' => [
-                'nullable',
-                'integer',
-                'exists:boutiques,id'
-            ],
+        
 
             'plafond_credit' => [
                 'nullable',
@@ -133,7 +129,7 @@ class StoreClientRequest extends FormRequest
 
             'boutique_id' => $boutiqueId,
 
-          
+           
 
             'encours_max' => $this->input('encours_max', 0),
 

@@ -15,25 +15,37 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ProduitController extends Controller
 {
-    /**
-     * Display a listing of products.
-     */
-    public function index(\Illuminate\Http\Request $request)
-    {
-        $boutiqueId = $this->getBoutiqueId();
+   public function index(Request $request)
+{
+    $boutiqueId = $this->getBoutiqueId();
 
-        $produits = Produit::query()
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
-            ->with(['marque', 'unite', 'stocks.boutique'])
-            ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%")->orWhere('code', 'like', "%{$request->search}%")->orWhere('code_barre', 'like', "%{$request->search}%"))
-            ->when($request->statut, fn($q) => $q->where('actif', $request->statut === 'actif'))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+    $produits = Produit::query()
+        ->with(['unite', 'stocks.boutique'])
 
+        ->when($boutiqueId, function ($query) use ($boutiqueId) {
+            $query->where('boutique_id', $boutiqueId);
+        })
 
-        return view('produits.index', compact('produits'));
-    }
+        ->when($request->filled('search'), function ($query) use ($request) {
+            $search = $request->search;
+
+            $query->where(function ($q) use ($search) {
+                $q->where('nom', 'like', "%{$search}%")
+                    ->orWhere('reference', 'like', "%{$search}%")
+                    ;
+            });
+        })
+
+        ->when($request->filled('statut'), function ($query) use ($request) {
+            $query->where('actif', $request->statut === 'actif');
+        })
+
+        ->latest()
+        ->paginate(15)
+        ->withQueryString();
+
+    return view('produits.index', compact('produits'));
+}
 
     /**
      * Show the form for creating a new product.
@@ -80,11 +92,10 @@ class ProduitController extends Controller
     {
         $boutiqueId = $this->getBoutiqueId();
 
-        $categories = Categorie::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
-        $marques = Marque::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom']);
+       
         $unites = Unite::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom', 'symbole']);
 
-        return view('produits.edit', compact('produit', 'categories', 'marques', 'unites'));
+        return view('produits.edit', compact('produit', 'categories', 'unites'));
     }
 
     /**
@@ -139,22 +150,37 @@ class ProduitController extends Controller
 
     
 
-    /**
-     * Search products for AJAX autocomplete.
-     */
-    public function search(\Illuminate\Http\Request $request)
-    {
-        $boutiqueId = $this->getBoutiqueId();
+   public function search(Request $request)
+{
+    $boutiqueId = $this->getBoutiqueId();
 
-        $produits = Produit::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
-            ->where('actif', true)
-            ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%")->orWhere( 'like', "%{$request->q}%")->orWhere( 'like', "%{$request->q}%"))
-            ->with(['unite'])
-            ->limit(10)
-            ->get(['id', 'nom',  'prix_vente', 'prix_vente_ttc', 'unite', 'tva_taux', 'marque_id']);
+    $produits = Produit::query()
 
-        return response()->json($produits);
-    }
+        ->where('actif', true)
+
+        ->when($boutiqueId, function ($query) use ($boutiqueId) {
+            $query->where('boutique_id', $boutiqueId);
+        })
+
+        ->when($request->filled('q'), function ($query) use ($request) {
+
+            $search = $request->q;
+
+            $query->where(function ($q) use ($search) {
+
+                $q->where('nom', 'like', "%{$search}%")
+                    ;
+
+            });
+
+        })
+
+        ->with('unite')
+        ->limit(10)
+        ->get();
+
+    return response()->json($produits);
+}
 
     /**
      * Show import form.

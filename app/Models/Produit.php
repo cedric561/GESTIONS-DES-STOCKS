@@ -12,9 +12,9 @@ class Produit extends Model
     protected $table = 'produits';
 
     protected $fillable = [
-        'boutique_id', 'categorie_id', 'marque_id', 'code', 'nom',
+        'boutique_id',   'nom',
         'reference', 'description', 'unite', 'prix_achat', 'prix_vente', 'prix_vente_ttc',
-        'tva_taux', 'seuil_alerte', 'stock_max', 'code_barre', 'image',
+        'tva_taux', 'seuil_alerte', 'stock_max',  'image',
         'actif', 'gerez_stock', 'est_service'
     ];
 
@@ -35,15 +35,7 @@ class Produit extends Model
         return $this->belongsTo(Boutique::class);
     }
 
-    public function categorie()
-    {
-        return $this->belongsTo(Categorie::class, 'categorie_id');
-    }
-
-    public function marque()
-    {
-        return $this->belongsTo(Marque::class, 'marque_id');
-    }
+   
 
     public function stocks()
     {
