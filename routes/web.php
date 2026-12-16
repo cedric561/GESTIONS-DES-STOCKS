@@ -10,7 +10,6 @@ use App\Http\Controllers\CreditFournisseurController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepenseCategorieController;
 use App\Http\Controllers\DepenseController;
-use App\Http\Controllers\EntrepriseController;
 use App\Http\Controllers\FournisseurController;
 use App\Http\Controllers\ModePaiementController;
 use App\Http\Controllers\ParametreController;
@@ -313,8 +312,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Configuration
         Route::get('/general', [ParametreController::class, 'general'])->name('general');
         Route::put('/general', [ParametreController::class, 'updateGeneral'])->name('general.update');
-        Route::get('/entreprise', [ParametreController::class, 'entreprise'])->name('entreprise');
-        Route::put('/entreprise', [ParametreController::class, 'updateEntreprise'])->name('entreprise.update');
+     
         Route::get('/boutique', [ParametreController::class, 'boutique'])->name('boutique');
         Route::put('/boutique', [ParametreController::class, 'updateBoutique'])->name('boutique.update');
         Route::get('/tva', [ParametreController::class, 'tva'])->name('tva');

@@ -56,10 +56,7 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            <div>
-                <label for="libelle" class="block text-sm font-medium text-gray-700 mb-1">Libellé <span class="text-red-500">*</span></label>
-                <input type="text" id="libelle" name="libelle" placeholder="Ex: Achat fournitures bureau, Facture électricité..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required value="{{ old('libelle', $depense->libelle) }}">
-            </div>
+            
             <div>
                 <label for="tva" class="block text-sm font-medium text-gray-700 mb-1">TVA %</label>
                 <input type="number" id="tva" name="tva" step="0.01" min="0" max="100" value="{{ old('tva', $depense->tva ?? 0) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">

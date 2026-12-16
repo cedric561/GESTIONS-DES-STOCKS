@@ -12,8 +12,14 @@ class CreditClient extends Model
     protected $table = 'credits_clients';
 
     protected $fillable = [
-        'boutique_id', 'client_id', 'vente_id', 'montant_initial',
-        'montant_restant', 'date_echeance', 'statut', 'notes'
+        'boutique_id',
+        'client_id',
+        'vente_id',
+        'montant_initial',
+        'montant_restant',
+        'date_echeance',
+        'statut',
+        'notes'
     ];
 
     protected $casts = [
@@ -35,5 +41,10 @@ class CreditClient extends Model
     public function vente()
     {
         return $this->belongsTo(Vente::class);
+    }
+
+    public function paiements()
+    {
+        return $this->hasMany(PaiementCreditClient::class, 'credit_client_id');
     }
 }

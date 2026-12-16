@@ -17,10 +17,8 @@ class StoreFournisseurRequest extends FormRequest
         return [
             'boutique_id' => ['required', 'integer', 'exists:boutiques,id'],
             'nom' => ['required', 'string', 'max:255'],
-            'code' => ['nullable', 'string', 'max:50', Rule::unique('fournisseurs', 'code')],
             'adresse' => ['nullable', 'string'],
             'ville' => ['nullable', 'string', 'max:100'],
-            'code_postal' => ['nullable', 'string', 'max:20'],
             'telephone' => ['nullable', 'string', 'max:20'],
             'telefa' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'string', 'email', 'max:255'],
@@ -39,8 +37,6 @@ class StoreFournisseurRequest extends FormRequest
         return [
             'nom.required' => 'Le nom du fournisseur est obligatoire.',
             'nom.max' => 'Le nom ne doit pas dépasser 255 caractères.',
-            'code.unique' => 'Ce code est déjà utilisé pour un autre fournisseur.',
-            'code.max' => 'Le code ne doit pas dépasser 50 caractères.',
             'telephone.max' => 'Le numéro de téléphone ne doit pas dépasser 20 caractères.',
             'email.email' => 'L\'adresse email doit être valide.',
             'email.max' => 'L\'adresse email ne doit pas dépasser 255 caractères.',

@@ -16,7 +16,6 @@ use App\Models\MouvementCaisse;
 use App\Models\Depense;
 use App\Models\CreditClient;
 use App\Models\CreditFournisseur;
-use App\Models\Entreprise;
 
 class RapportController extends Controller
 {

@@ -72,57 +72,11 @@
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
-                <div>
-                    <label for="code_postal" class="block text-sm font-medium text-gray-700 mb-1">Code postal</label>
-                    <input type="text" id="code_postal" name="code_postal" value="{{ old('code_postal') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                    @error('code_postal')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
+               
             </div>
         </div>
 
-        <div class="p-6 border-t border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Paramètres commerciaux</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="boutique_preferee_id" class="block text-sm font-medium text-gray-700 mb-1">Boutique préférée</label>
-                    <select id="boutique_preferee_id" name="boutique_preferee_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                        <option value="">Aucune</option>
-                        @foreach($boutiques ?? [] as $boutique)
-                            <option value="{{ $boutique->id }}" {{ old('boutique_preferee_id') == $boutique->id ? 'selected' : '' }}>{{ $boutique->nom }}</option>
-                        @endforeach
-                    </select>
-                    @error('boutique_preferee_id')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="plafond_credit" class="block text-sm font-medium text-gray-700 mb-1">Plafond crédit (FCFA)</label>
-                    <input type="number" id="plafond_credit" name="plafond_credit" step="0.01" min="0" value="{{ old('plafond_credit', 0) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                    @error('plafond_credit')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="delai_paiement" class="block text-sm font-medium text-gray-700 mb-1">Délai paiement (jours)</label>
-                    <input type="number" id="delai_paiement" name="delai_paiement" step="1" min="0" value="{{ old('delai_paiement', 30) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                    @error('delai_paiement')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="statut" class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
-                    <select id="statut" name="statut" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                        <option value="actif" {{ old('statut', 'actif') == 'actif' ? 'selected' : '' }}>Actif</option>
-                        <option value="inactif" {{ old('statut') == 'inactif' ? 'selected' : '' }}>Inactif</option>
-                    </select>
-                    @error('statut')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-        </div>
+        
 
         <div class="p-6 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
             <a href="{{ route('clients.index') }}" class="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">

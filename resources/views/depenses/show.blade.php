@@ -22,8 +22,7 @@
                 <dt class="col-sm-3 font-weight-normal">Boutique</dt>
                 <dd class="col-sm-9">{{ $depense->boutique->nom ?? '-' }}</dd>
 
-                <dt class="col-sm-3 font-weight-normal">Libellé</dt>
-                <dd class="col-sm-9">{{ $depense->libelle }}</dd>
+               
 
                 <dt class="col-sm-3 font-weight-normal">Mode paiement</dt>
                 <dd class="col-sm-9">{{ $depense->mode_paiement ?? '-' }}</dd>

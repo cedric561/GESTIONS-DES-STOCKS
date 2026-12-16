@@ -36,6 +36,31 @@ class CreditClientController extends Controller
     return view('credits-clients.create', compact('clients', 'boutiques'));
 }
 
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'client_id' => 'required|exists:clients,id',
+            'boutique_id' => 'required|exists:boutiques,id',
+            'montant' => 'required|numeric|min:0',
+            'date_echeance' => 'nullable|date',
+            'description' => 'nullable|string',
+        ]);
+
+        CreditClient::create([
+            'client_id' => $validated['client_id'],
+            'boutique_id' => $validated['boutique_id'],
+            'montant_initial' => $validated['montant'],
+            'montant_restant' => $validated['montant'],
+            'date_echeance' => $validated['date_echeance'],
+            'statut' => 'en_cours',
+            'notes' => $validated['description'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('credits-client.index')
+            ->with('success', 'Crédit client créé avec succès.');
+    }
+
     public function edit(CreditClient $creditClient)
     {
         $clients = \App\Models\Client::where('actif', true)->get();

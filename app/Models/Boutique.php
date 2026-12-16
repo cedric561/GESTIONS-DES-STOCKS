@@ -12,20 +12,27 @@ class Boutique extends Model
     protected $table = 'boutiques';
 
     protected $fillable = [
-        'entreprise_id', 'nom', 'code', 'adresse', 'telephone', 'email',
-        'gerant_nom', 'statut', 'config_tva', 'config_devise'
+       
+        'nom',
+        'adresse',
+        'ville',
+        'telephone',
+        'email',
+        'gerant_nom',
+        'statut',
+        'est_principale',
+        'config_tva',
+        'config_devise',
     ];
 
     protected $casts = [
         'config_tva' => 'array',
         'config_devise' => 'array',
         'statut' => 'string',
+        'est_principale' => 'boolean',
     ];
 
-    public function entreprise()
-    {
-        return $this->belongsTo(Entreprise::class);
-    }
+    
 
     public function utilisateurs()
     {

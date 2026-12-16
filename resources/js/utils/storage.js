@@ -247,7 +247,6 @@ export const STORAGE_KEYS = {
 
     // Current context
     CURRENT_BOUTIQUE: 'app.currentBoutique',
-    CURRENT_ENTREPRISE: 'app.currentEntreprise',
 
     // Form drafts
     VENTE_DRAFT: 'forms.venteDraft',

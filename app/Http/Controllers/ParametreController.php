@@ -7,7 +7,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use App\Models\User;
 use App\Models\Boutique;
-use App\Models\Entreprise;
 use App\Models\Tva;
 
 class ParametreController extends Controller
@@ -56,19 +55,9 @@ class ParametreController extends Controller
     /**
      * Enterprise settings.
      */
-    public function entreprise()
-    {
-        $entreprise = Entreprise::first();
-        return view('parametres.entreprise', compact('entreprise'));
-    }
 
-    /**
-     * Update enterprise settings.
-     */
-    public function updateEntreprise(Request $request)
-    {
-        return back()->with('success', 'Paramètres entreprise mis à jour.');
-    }
+
+  
 
     /**
      * Boutique settings.
@@ -94,8 +83,7 @@ class ParametreController extends Controller
     {
         $boutiqueId = $this->getCurrentBoutiqueId();
         $tvas = Tva::where('boutique_id', $boutiqueId)->get();
-        $entreprise = Entreprise::first();
-        return view('parametres.tva', compact('tvas', 'entreprise'));
+        return view('parametres.tva', compact('tvas'));
     }
 
     /**

@@ -78,11 +78,8 @@ class ReapprovisionnementController extends Controller
             ->where('actif', true)
             ->where('gerez_stock', true)
             ->get();
-        $boutiques = Boutique::where('entreprise_id', session('entreprise_id'))
-            ->where('statut', 'actif')
-            ->get();
-
-        return view('reapprovisionnement.bons-commande.create', compact('fournisseurs', 'produits', 'boutiques'));
+      
+        return view('reapprovisionnement.bons-commande.create', compact('fournisseurs', 'produits'));
     }
 
     /**
