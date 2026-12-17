@@ -121,8 +121,7 @@
             </div>
         </div>
 
-        {{-- Stocks & Catalogue --}}
-        <div>
+       <div>
             <p class="sidebar-text px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
                 Stocks & Catalogue
             </p>
@@ -138,7 +137,16 @@
                     <span class="sidebar-text whitespace-nowrap">Produits</span>
                 </a>
 
-               
+                {{-- LIEN STOCKS RESTAURÉ ICI --}}
+                <a href="{{ route('stocks.index') }}"
+                   class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
+                          {{ request()->routeIs('stocks*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
+                   title="Stocks">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+                    </svg>
+                    <span class="sidebar-text whitespace-nowrap">Stocks</span>
+                </a>
 
                 <a href="{{ route('reapprovisionnement.index') }}"
                    class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors
@@ -150,8 +158,6 @@
                     </svg>
                     <span class="sidebar-text whitespace-nowrap">Réapprovisionnement</span>
                 </a>
-
-               
             </div>
         </div>
 

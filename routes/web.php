@@ -18,8 +18,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RapportController;
 use App\Http\Controllers\ReapprovisionnementController;
 use App\Http\Controllers\SessionCaisseController;
-use App\Http\Controllers\UniteController;
 use App\Http\Controllers\VenteController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 // Redirection de la racine vers le tableau de bord
@@ -42,7 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/activity', [DashboardController::class, 'activity'])->name('dashboard.activity');
     });
 
-   
+
 
     // ============================================
     // BOUTIQUES
@@ -164,23 +164,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{depense}/rejeter', [DepenseController::class, 'rejeter'])->name('rejeter');
     });
 
-    // ============================================
-    // CRÉDIT CLIENT
-    // ============================================
-    Route::prefix('credits-client')->name('credits-client.')->group(function () {
-        Route::get('/', [CreditClientController::class, 'index'])->name('index');
-        Route::get('/create', [CreditClientController::class, 'create'])->name('create');
-        Route::post('/', [CreditClientController::class, 'store'])->name('store');
-        Route::get('/echances', [CreditClientController::class, 'echances'])->name('echances');
-        Route::get('/relances', [CreditClientController::class, 'relances'])->name('relances');
-        Route::get('/{credit}', [CreditClientController::class, 'show'])->name('show');
-        Route::get('/{credit}/edit', [CreditClientController::class, 'edit'])->name('edit');
-        Route::put('/{credit}', [CreditClientController::class, 'update'])->name('update');
-        Route::delete('/{credit}', [CreditClientController::class, 'destroy'])->name('destroy');
-        Route::post('/{credit}/paiement', [CreditClientController::class, 'addPaiement'])->name('paiement.store');
-        Route::delete('/{credit}/paiement/{paiement}', [CreditClientController::class, 'removePaiement'])->name('paiement.destroy');
-        Route::post('/{credit}/lettrer', [CreditClientController::class, 'lettrer'])->name('lettrer');
-    });
+
+// ========================================
+// CRÉDIT CLIENT
+// ========================================
+Route::prefix('credits-client')->name('credits-client.')->group(function () {
+    Route::get('/', [CreditClientController::class, 'index'])->name('index');
+    Route::get('/create', [CreditClientController::class, 'create'])->name('create');
+    Route::post('/', [CreditClientController::class, 'store'])->name('store');
+    Route::get('/echances', [CreditClientController::class, 'echances'])->name('echances');
+    Route::get('/relances', [CreditClientController::class, 'relances'])->name('relances');
+
+    Route::get('/{creditClient}', [CreditClientController::class, 'show'])->name('show');
+    Route::get('/{creditClient}/edit', [CreditClientController::class, 'edit'])->name('edit');
+    Route::put('/{creditClient}', [CreditClientController::class, 'update'])->name('update');
+    Route::delete('/{creditClient}', [CreditClientController::class, 'destroy'])->name('destroy');
+
+    Route::post('/{creditClient}/paiement', [CreditClientController::class, 'addPaiement'])->name('paiement.store');
+    Route::delete('/{creditClient}/paiement/{paiement}', [CreditClientController::class, 'removePaiement'])->name('paiement.destroy');
+
+    Route::post('/{creditClient}/lettrer', [CreditClientController::class, 'lettrer'])->name('lettrer');
+});
 
     // ============================================
     // CRÉDIT FOURNISSEUR
@@ -250,23 +254,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{produit}/mouvements', [ProduitController::class, 'mouvements'])->name('mouvements');
     });
 
-  
 
-   
 
-    // ============================================
-    // UNITÉS
-    // ============================================
-    Route::prefix('unites')->name('unites.')->group(function () {
-        Route::get('/', [UniteController::class, 'index'])->name('index');
-        Route::get('/create', [UniteController::class, 'create'])->name('create');
-        Route::post('/', [UniteController::class, 'store'])->name('store');
-        Route::get('/{unite}', [UniteController::class, 'show'])->name('show');
-        Route::get('/{unite}/edit', [UniteController::class, 'edit'])->name('edit');
-        Route::put('/{unite}', [UniteController::class, 'update'])->name('update');
-        Route::delete('/{unite}', [UniteController::class, 'destroy'])->name('destroy');
-        Route::post('/{unite}/toggle-actif', [UniteController::class, 'toggleActif'])->name('toggle-actif');
-    });
+
+
+
 
     // ============================================
     // MODES DE PAIEMENT
@@ -312,7 +304,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Configuration
         Route::get('/general', [ParametreController::class, 'general'])->name('general');
         Route::put('/general', [ParametreController::class, 'updateGeneral'])->name('general.update');
-     
+
         Route::get('/boutique', [ParametreController::class, 'boutique'])->name('boutique');
         Route::put('/boutique', [ParametreController::class, 'updateBoutique'])->name('boutique.update');
         Route::get('/tva', [ParametreController::class, 'tva'])->name('tva');
@@ -371,4 +363,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/stats/ventes', [VenteController::class, 'quickStats'])->name('stats.ventes');
         Route::get('/stats/caisse', [CaisseController::class, 'quickStats'])->name('stats.caisse');
     });
+
+
+
+   Route::middleware(['auth'])->group(function () {
+    Route::resource('stocks', StockController::class);
+});
+
 });

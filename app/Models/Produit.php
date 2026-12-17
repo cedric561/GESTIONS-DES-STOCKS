@@ -12,8 +12,7 @@ class Produit extends Model
     protected $table = 'produits';
 
     protected $fillable = [
-        'boutique_id',   'nom',
-        'reference', 'description', 'unite', 'prix_achat', 'prix_vente', 'prix_vente_ttc',
+        'boutique_id',   'nom','unite', 'description',  'prix_achat', 'prix_vente', 'prix_vente_ttc',
         'tva_taux', 'seuil_alerte', 'stock_max',  'image',
         'actif', 'gerez_stock', 'est_service'
     ];
@@ -62,8 +61,5 @@ class Produit extends Model
         return $this->hasMany(BonCommandeLigne::class);
     }
 
-    public function unite()
-    {
-        return $this->belongsTo(Unite::class, 'unite', 'symbole');
-    }
+   
 }

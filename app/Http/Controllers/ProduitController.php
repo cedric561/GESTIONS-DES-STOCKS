@@ -5,9 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProduitRequest;
 use App\Http\Requests\UpdateProduitRequest;
 use App\Models\Produit;
-use App\Models\Categorie;
-use App\Models\Marque;
-use App\Models\Unite;
+
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +18,7 @@ class ProduitController extends Controller
     $boutiqueId = $this->getBoutiqueId();
 
     $produits = Produit::query()
-        ->with(['unite', 'stocks.boutique'])
+        ->with(['stocks.boutique'])
 
         ->when($boutiqueId, function ($query) use ($boutiqueId) {
             $query->where('boutique_id', $boutiqueId);
@@ -50,14 +48,12 @@ class ProduitController extends Controller
     /**
      * Show the form for creating a new product.
      */
-    public function create()
-    {
-        $boutiqueId = $this->getBoutiqueId();
+   public function create()
+{
+    $boutiqueId = $this->getBoutiqueId();
 
-        $unites = Unite::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom', 'symbole']);
-
-        return view('produits.create', compact('unites'));
-    }
+    return view('produits.create', compact('boutiqueId'));
+}
 
     /**
      * Store a newly created product.
@@ -81,21 +77,14 @@ class ProduitController extends Controller
      */
     public function show(Produit $produit)
     {
-        $produit->load(['unite', 'stocks.boutique', 'lignesVente', 'lignesCommande']);
+        $produit->load(['stocks.boutique', 'lignesVente', 'lignesCommande']);
         return view('produits.show', compact('produit'));
     }
 
-    /**
-     * Show the form for editing the specified product.
-     */
     public function edit(Produit $produit)
     {
         $boutiqueId = $this->getBoutiqueId();
-
-       
-        $unites = Unite::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))->where('actif', true)->get(['id', 'nom', 'symbole']);
-
-        return view('produits.edit', compact('produit', 'categories', 'unites'));
+        return view('produits.edit', compact('produit', 'boutiqueId'));
     }
 
     /**
@@ -148,7 +137,7 @@ class ProduitController extends Controller
         return redirect()->back()->with('success', 'Statut mis à jour avec succès.');
     }
 
-    
+
 
    public function search(Request $request)
 {
@@ -175,8 +164,7 @@ class ProduitController extends Controller
 
         })
 
-        ->with('unite')
-        ->limit(10)
+        ->limit(10)                      // retirer ->with('unite')
         ->get();
 
     return response()->json($produits);

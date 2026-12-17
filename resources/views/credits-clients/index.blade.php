@@ -57,13 +57,13 @@
                                 {{ $credit->boutique->nom ?? '-' }}
                             </td>
 
-                            <td class="px-5 py-4 text-sm text-gray-900 text-right whitespace-nowrap">
-                                {{ number_format($credit->montant, 0, ',', ' ') }} FCFA
+                           <td class="px-5 py-4 text-sm text-gray-900 text-right whitespace-nowrap">
+                                {{ number_format($credit->montant_initial, 0, ',', ' ') }} FCFA
                             </td>
 
-                            <td class="px-5 py-4 text-sm font-medium text-right whitespace-nowrap
-                                {{ $credit->reste_a_payer > 0 ? 'text-red-600' : 'text-green-600' }}">
-                                {{ number_format($credit->reste_a_payer, 0, ',', ' ') }} FCFA
+                           <td class="px-5 py-4 text-sm font-medium text-right whitespace-nowrap
+                                {{ $credit->montant_restant > 0 ? 'text-red-600' : 'text-green-600' }}">
+                                {{ number_format($credit->montant_restant, 0, ',', ' ') }} FCFA
                             </td>
 
                             <td class="px-5 py-4 text-sm text-gray-600 whitespace-nowrap">

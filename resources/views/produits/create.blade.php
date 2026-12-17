@@ -28,6 +28,15 @@
           enctype="multipart/form-data"
           class="space-y-6">
         @csrf
+        @if ($errors->any())
+            <div class="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+                <ul class="list-disc pl-5 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 
@@ -76,28 +85,37 @@
                         @enderror
                     </div>
 
-                    {{-- Unité --}}
+                    {{-- Unité de mesure --}}
                     <div class="sm:col-span-2">
-                        <label for="unite_id" class="block text-sm font-medium text-gray-700 mb-1.5">
+                        <label for="unite" class="block text-sm font-medium text-gray-700 mb-1.5">
                             Unité de mesure <span class="text-red-500">*</span>
                         </label>
-                        <select id="unite_id"
-                                name="unite_id"
+
+                        <select id="unite"
+                                name="unite"
                                 required
-                                class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900
-                                       focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow
-                                       @error('unite_id') border-red-500 @enderror">
+                                class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+
                             <option value="">Sélectionner une unité</option>
-                            @foreach($unites as $unite)
-                                <option value="{{ $unite->id }}" {{ old('unite_id') == $unite->id ? 'selected' : '' }}>
-                                    {{ $unite->nom }} ({{ $unite->symbole }})
-                                </option>
-                            @endforeach
+
+                            <option value="kg" {{ old('unite') == 'kg' ? 'selected' : '' }}>Kilogramme (kg)</option>
+                            <option value="g" {{ old('unite') == 'g' ? 'selected' : '' }}>Gramme (g)</option>
+                            <option value="L" {{ old('unite') == 'L' ? 'selected' : '' }}>Litre (L)</option>
+                            <option value="mL" {{ old('unite') == 'mL' ? 'selected' : '' }}>Millilitre (mL)</option>
+                            <option value="pc" {{ old('unite') == 'pc' ? 'selected' : '' }}>Pièce (pc)</option>
+                            <option value="carton" {{ old('unite') == 'carton' ? 'selected' : '' }}>Carton</option>
+                            <option value="sac" {{ old('unite') == 'sac' ? 'selected' : '' }}>Sac</option>
+                            <option value="boite" {{ old('unite') == 'boite' ? 'selected' : '' }}>Boîte</option>
+                            <option value="paquet" {{ old('unite') == 'paquet' ? 'selected' : '' }}>Paquet</option>
+                            <option value="m" {{ old('unite') == 'm' ? 'selected' : '' }}>Mètre (m)</option>
+
                         </select>
-                        @error('unite_id')
+
+                        @error('unite')
                             <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
+
                 </div>
             </div>
 
@@ -177,6 +195,15 @@
                             <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
+                        <div>
+                            <label for="tva_taux" class="block text-sm font-medium text-gray-700 mb-1.5">TVA (%)</label>
+                            <input type="number" id="tva_taux" name="tva_taux" step="0.01" min="0" max="100"
+                                value="{{ old('tva_taux', 18) }}"
+                                class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('tva_taux') border-red-500 @enderror">
+                            @error('tva_taux')
+                                <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
 
                     {{-- Prix de vente --}}
                     <div>
@@ -200,19 +227,19 @@
 
                     {{-- Stock initial --}}
                     <div>
-                        <label for="stock_actuel" class="block text-sm font-medium text-gray-700 mb-1.5">
+                        <label for="stock_disponible" class="block text-sm font-medium text-gray-700 mb-1.5">
                             Stock initial
                         </label>
                         <input type="number"
-                               id="stock_actuel"
-                               name="stock_actuel"
+                               id="stock_disponible"
+                               name="stock_disponible"
                                step="1"
                                min="0"
-                               value="{{ old('stock_actuel', 0) }}"
+                               value="{{ old('stock_disponible', 0) }}"
                                class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900
                                       focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow
-                                      @error('stock_actuel') border-red-500 @enderror">
-                        @error('stock_actuel')
+                                      @error('stock_disponible') border-red-500 @enderror">
+                        @error('stock_disponible')
                             <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
@@ -247,12 +274,9 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <label class="relative flex items-start gap-3 p-4 rounded-lg border border-gray-200 bg-white cursor-pointer hover:border-blue-300 transition-colors">
-                        <input type="checkbox"
-                               id="gerer_stock"
-                               name="gerer_stock"
-                               value="1"
-                               {{ old('gerer_stock', true) ? 'checked' : '' }}
-                               class="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                       <input type="hidden" name="gerez_stock" value="0">
+                        <input type="checkbox" id="gerez_stock" name="gerez_stock" value="1"
+                            {{ old('gerez_stock', true) ? 'checked' : '' }} ...>
                         <div>
                             <span class="block text-sm font-medium text-gray-900">Gérer le stock</span>
                             <span class="block text-xs text-gray-500 mt-0.5">Suivre les quantités disponibles</span>
@@ -260,12 +284,10 @@
                     </label>
 
                     <label class="relative flex items-start gap-3 p-4 rounded-lg border border-gray-200 bg-white cursor-pointer hover:border-blue-300 transition-colors">
-                        <input type="checkbox"
-                               id="est_service"
-                               name="est_service"
-                               value="1"
-                               {{ old('est_service', false) ? 'checked' : '' }}
-                               class="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <input type="hidden" name="est_service" value="0">
+                        <input type="checkbox" id="est_service" name="est_service" value="1"
+                            {{ old('est_service', false) ? 'checked' : '' }} ...>
+
                         <div>
                             <span class="block text-sm font-medium text-gray-900">Est un service</span>
                             <span class="block text-xs text-gray-500 mt-0.5">Pas de gestion de stock physique</span>
@@ -273,12 +295,9 @@
                     </label>
 
                     <label class="relative flex items-start gap-3 p-4 rounded-lg border border-gray-200 bg-white cursor-pointer hover:border-blue-300 transition-colors">
-                        <input type="checkbox"
-                               id="actif"
-                               name="actif"
-                               value="1"
-                               {{ old('actif', true) ? 'checked' : '' }}
-                               class="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                       <input type="hidden" name="actif" value="0">
+                        <input type="checkbox" id="actif" name="actif" value="1"
+                            {{ old('actif', true) ? 'checked' : '' }} ...>
                         <div>
                             <span class="block text-sm font-medium text-gray-900">Produit actif</span>
                             <span class="block text-xs text-gray-500 mt-0.5">Visible et vendable</span>

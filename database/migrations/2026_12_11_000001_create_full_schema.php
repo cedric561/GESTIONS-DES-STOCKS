@@ -49,8 +49,10 @@ return new class extends Migration
             $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
             $table->foreignId('famille_id')->nullable()->constrained()->nullOnDelete();
             $table->string('nom');
+            $table->string('unite', 50)->default('pc');
             $table->text('description')->nullable();
-            $table->string('unite')->default('pcs');
+            $table->string('reference', 100)->nullable();
+            $table->boolean('est_service')->default(false);
             $table->decimal('prix_achat', 15, 2)->default(0);
             $table->decimal('prix_vente', 15, 2)->default(0);
             $table->decimal('prix_vente_ttc', 15, 2)->default(0);

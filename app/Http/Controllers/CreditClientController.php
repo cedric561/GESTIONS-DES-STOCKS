@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\CreditClient;
+use App\Models\PaiementCreditClient;
+use Illuminate\Support\Facades\DB;
 
 class CreditClientController extends Controller
 {
@@ -63,10 +65,21 @@ class CreditClientController extends Controller
 
     public function edit(CreditClient $creditClient)
     {
-        $clients = \App\Models\Client::where('actif', true)->get();
+        $clients = \App\Models\Client::all();        
         $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
         return view('credits-clients.edit', compact('creditClient', 'clients', 'boutiques'));
     }
+
+    /**
+ * Affiche le détail d’un crédit client.
+ */
+public function show(CreditClient $creditClient)
+{
+    // Charge les relations nécessaires
+    $creditClient->load(['client', 'boutique', 'vente', 'paiements']);
+
+    return view('credits-clients.show', compact('creditClient'));
+}
 
     /**
      * Update the specified client credit.
@@ -128,10 +141,7 @@ class CreditClientController extends Controller
     /**
      * Store payment.
      */
-    public function storePaiement(Request $request, CreditClient $creditClient)
-    {
-        return redirect()->route('credits-client.show', $creditClient)->with('success', 'Paiement enregistré avec succès.');
-    }
+
 
     /**
      * Lettrer (mark as settled) a client credit.
@@ -143,12 +153,45 @@ class CreditClientController extends Controller
     }
 
     /**
-     * Add payment to client credit.
-     */
-    public function addPaiement(Request $request, CreditClient $creditClient)
-    {
-        return redirect()->route('credits-client.show', $creditClient)->with('success', 'Paiement ajouté avec succès.');
+ * Enregistre un paiement sur un crédit client.
+ */
+public function addPaiement(Request $request, CreditClient $creditClient)
+{
+    $validated = $request->validate([
+        'montant'        => ['required', 'numeric', 'min:1'],
+        'date_paiement'  => ['required', 'date'],
+        'mode_paiement'  => ['nullable', 'string', 'max:100'],
+        'notes'          => ['nullable', 'string', 'max:500'],
+    ]);
+
+    // Sécurité : interdire de payer plus que le reste
+    if ($validated['montant'] > $creditClient->montant_restant) {
+        return back()->withErrors([
+            'montant' => 'Le montant saisi dépasse le reste à payer (' . number_format($creditClient->montant_restant, 0, ',', ' ') . ' FCFA).'
+        ])->withInput();
     }
+
+    DB::transaction(function () use ($creditClient, $validated) {
+        // 1. Créer le paiement
+        PaiementCreditClient::create([
+            'credit_client_id' => $creditClient->id,
+            'montant'          => $validated['montant'],
+            'date_paiement'    => $validated['date_paiement'],
+            'mode_paiement'    => $validated['mode_paiement'] ?? null,
+            'notes'            => $validated['notes'] ?? null,
+        ]);
+
+        // 2. Mettre à jour le crédit
+        $nouveauReste = $creditClient->montant_restant - $validated['montant'];
+
+        $creditClient->update([
+            'montant_restant' => max(0, $nouveauReste),
+            'statut'          => $nouveauReste <= 0 ? 'solde' : 'partiel',
+        ]);
+    });
+
+    return back()->with('success', 'Paiement enregistré avec succès.');
+}
 
     /**
      * Remove payment from client credit.
@@ -157,4 +200,46 @@ class CreditClientController extends Controller
     {
         return redirect()->route('credits-client.show', $creditClient)->with('success', 'Paiement supprimé avec succès.');
     }
+
+
+
+
+
+public function storePaiement(Request $request, CreditClient $creditClient)
+{
+    $validated = $request->validate([
+        'montant'        => ['required', 'numeric', 'min:1'],
+        'date_paiement'  => ['required', 'date'],
+        'mode_paiement'  => ['nullable', 'string', 'max:100'],
+        'notes'          => ['nullable', 'string', 'max:500'],
+    ]);
+
+    // Sécurité : on ne peut pas payer plus que le reste
+    if ($validated['montant'] > $creditClient->montant_restant) {
+        return back()->withErrors([
+            'montant' => 'Le montant saisi dépasse le reste à payer ('.number_format($creditClient->montant_restant, 0, ',', ' ').' FCFA).'
+        ])->withInput();
+    }
+
+    DB::transaction(function () use ($creditClient, $validated) {
+        // 1. Créer le paiement
+        PaiementCreditClient::create([
+            'credit_client_id' => $creditClient->id,
+            'montant'          => $validated['montant'],
+            'date_paiement'    => $validated['date_paiement'],
+            'mode_paiement'    => $validated['mode_paiement'] ?? null,
+            'notes'            => $validated['notes'] ?? null,
+        ]);
+
+        // 2. Mettre à jour le crédit
+        $nouveauReste = $creditClient->montant_restant - $validated['montant'];
+
+        $creditClient->update([
+            'montant_restant' => max(0, $nouveauReste),
+            'statut'          => $nouveauReste <= 0 ? 'solde' : 'partiel',
+        ]);
+    });
+
+    return back()->with('success', 'Paiement enregistré avec succès.');
+}
 }

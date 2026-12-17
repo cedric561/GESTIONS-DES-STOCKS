@@ -6,13 +6,24 @@
 
 <div class="p-6 lg:p-8">
 
+    {{-- Messages flash --}}
+    @if(session('success'))
+        <div class="mb-4 rounded-lg bg-green-50 border border-green-200 p-3 text-sm text-green-700">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+            {{ session('error') }}
+        </div>
+    @endif
+
     {{-- Header --}}
     <div class="mb-6 flex items-center justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Produits</h1>
-            <p class="mt-1 text-sm text-gray-600">
-                Gestion du catalogue produits
-            </p>
+            <p class="mt-1 text-sm text-gray-600">Gestion du catalogue produits</p>
         </div>
 
         <a href="{{ route('produits.create') }}"
@@ -23,43 +34,22 @@
 
     {{-- Filtres --}}
     <div class="bg-white rounded-lg border border-gray-200 p-4 mb-6">
-
-        <form method="GET"
-              action="{{ route('produits.index') }}"
+        <form method="GET" action="{{ route('produits.index') }}"
               class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">
-                    Recherche
-                </label>
-
-                <input type="text"
-                       name="search"
-                       value="{{ request('search') }}"
-                       placeholder="Nom, code, référence..."
+                <label class="block text-sm font-medium text-gray-700 mb-1">Recherche</label>
+                <input type="text" name="search" value="{{ request('search') }}"
+                       placeholder="Nom, référence..."
                        class="w-full px-3 py-2 border border-gray-300 rounded-lg">
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">
-                    Statut
-                </label>
-
-                <select name="statut"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-
+                <label class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
+                <select name="statut" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                     <option value="">Tous</option>
-
-                    <option value="actif"
-                        {{ request('statut') === 'actif' ? 'selected' : '' }}>
-                        Actif
-                    </option>
-
-                    <option value="inactif"
-                        {{ request('statut') === 'inactif' ? 'selected' : '' }}>
-                        Inactif
-                    </option>
-
+                    <option value="actif" {{ request('statut') === 'actif' ? 'selected' : '' }}>Actif</option>
+                    <option value="inactif" {{ request('statut') === 'inactif' ? 'selected' : '' }}>Inactif</option>
                 </select>
             </div>
 
@@ -69,57 +59,28 @@
                     Filtrer
                 </button>
             </div>
-
         </form>
     </div>
 
     {{-- Tableau --}}
     <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-
         <div class="overflow-x-auto">
-
             <table class="min-w-full divide-y divide-gray-200">
-
                 <thead class="bg-gray-50">
-
                     <tr>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                            Produit
-                        </th>
-
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                            Prix vente
-                        </th>
-
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                            Unité
-                        </th>
-
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                            Stock
-                        </th>
-
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                            Seuil
-                        </th>
-
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                            Statut
-                        </th>
-
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">
-                            Actions
-                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Produit</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Prix vente</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Unité</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Stock</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Seuil</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
                     </tr>
-
                 </thead>
 
                 <tbody class="divide-y divide-gray-200">
-
                     @forelse($produits as $produit)
-
                         <tr>
-
                             <td class="px-4 py-3 text-sm font-medium text-gray-900">
                                 {{ $produit->nom }}
                             </td>
@@ -129,11 +90,11 @@
                             </td>
 
                             <td class="px-4 py-3 text-sm text-gray-900">
-                                {{ $produit->unite?->symbole ?? $produit->unite ?? '-' }}
+                                {{ $produit->unite ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-900">
-                                {{ $produit->stock_actuel ?? 0 }}
+                            <td class="px-4 py-3 text-sm {{ $produit->gerez_stock && $produit->stock_disponible <= $produit->seuil_alerte ? 'text-red-600 font-semibold' : 'text-gray-900' }}">
+                                {{ $produit->gerez_stock ? ($produit->stock_disponible ?? 0) : '-' }}
                             </td>
 
                             <td class="px-4 py-3 text-sm text-gray-500">
@@ -141,76 +102,42 @@
                             </td>
 
                             <td class="px-4 py-3">
-
                                 @if($produit->actif)
-                                    <span class="text-green-600 font-medium">
-                                        Actif
-                                    </span>
+                                    <span class="text-green-600 font-medium">Actif</span>
                                 @else
-                                    <span class="text-red-500 font-medium">
-                                        Inactif
-                                    </span>
+                                    <span class="text-red-500 font-medium">Inactif</span>
                                 @endif
-
                             </td>
 
                             <td class="px-4 py-3 text-right whitespace-nowrap">
-
                                 <a href="{{ route('produits.show', $produit) }}"
-                                   class="text-blue-600 hover:underline">
-                                    Voir
-                                </a>
+                                   class="text-blue-600 hover:underline">Voir</a>
 
                                 <a href="{{ route('produits.edit', $produit) }}"
-                                   class="ml-2 text-indigo-600 hover:underline">
-                                    Modifier
-                                </a>
+                                   class="ml-2 text-indigo-600 hover:underline">Modifier</a>
 
                                 <form action="{{ route('produits.destroy', $produit) }}"
-                                      method="POST"
-                                      class="inline">
-
+                                      method="POST" class="inline">
                                     @csrf
                                     @method('DELETE')
-
                                     <button type="submit"
                                             onclick="return confirm('Supprimer ce produit ?')"
                                             class="ml-2 text-red-500 hover:underline">
                                         Supprimer
                                     </button>
-
                                 </form>
-
                             </td>
-
                         </tr>
-
                     @empty
-
                         <tr>
-                            <td colspan="7"
-                                class="px-4 py-12 text-center text-gray-500">
+                            <td colspan="7" class="px-4 py-12 text-center text-gray-500">
                                 Aucun produit trouvé.
                             </td>
                         </tr>
-
                     @endforelse
-
                 </tbody>
-
             </table>
-
         </div>
 
         {{-- Pagination --}}
-        <div class="p-4 border-t border-gray-200">
-
-            {{ $produits->links() }}
-
-        </div>
-
-    </div>
-
-</div>
-
-@endsection
+        @endsection

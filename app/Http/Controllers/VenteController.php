@@ -36,91 +36,127 @@ class VenteController extends Controller
     public function create()
     {
         $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
-        return view('ventes.create', compact('boutiques'));
+
+        // Récupérer les produits actifs
+        $produits = \App\Models\Produit::where('actif', true)->get();
+
+        return view('ventes.create', compact('boutiques', 'produits'));
     }
 
-    /**
+   
+     /**
      * Store a newly created vente.
      */
-    public function store(StoreVenteRequest $request)
+    public function store(Request $request)
     {
-        // Traitement complet : validation + création + stock + paiement
-        $data = $request->validated();
+        $boutiqueId = $request->input('boutique_id');
+        $userId = auth()->id();
 
-        // Récupérer boutique_id et user_id depuis les données validées (formulaire doit les fournir explicitement)
-        // Plus de fallback auth()->user()->boutique_id : le formulaire doit choisir explicitement une boutique
-        $boutiqueId = $data['boutique_id'] ?? $request->input('boutique_id');
-        $userId = $data['user_id'] ?? $request->input('user_id');
+        // --- GESTION AUTOMATIQUE DU CLIENT PAR LE NOM ---
+        $clientNom = trim($request->input('client_nom'));
+        $clientTelephone = $request->input('client_telephone');
 
-        // Récupérer le client
         $client = \App\Models\Client::where('boutique_id', $boutiqueId)
-            ->find($data['client_id']);
+            ->where('nom', 'like', $clientNom)
+            ->first();
 
-        // Calculer le stock minimum disponible
-        $stockMin = 0;
-        foreach ($data['lignes'] as $ligne) {
-            $produit = \App\Models\Produit::where('boutique_id', $boutiqueId)
-                ->find($ligne['produit_id']);
-            $stockMin += $produit->stock_disponible ?? 0;
+        if (!$client) {
+            $parts = explode(' ', $clientNom, 2);
+            $nom = $parts[0];
+            $prenom = $parts[1] ?? null;
+
+            $client = \App\Models\Client::create([
+                'boutique_id' => $boutiqueId,
+                'nom' => $nom,
+                'prenom' => $prenom,
+                'telephone' => $clientTelephone,
+                'statut' => 'actif',
+            ]);
         }
 
-        // Créer la vente avec statut par défaut 'brouillon'
+         // Calculer les totaux à partir des lignes postées
+        $lignes = $request->input('lignes', []);
+        $totalHt = 0;
+        $totalTva = 0;
+
+        foreach ($lignes as $ligneData) {
+            if (empty($ligneData['produit_id'])) continue;
+
+            $produit = \App\Models\Produit::find($ligneData['produit_id']);
+            $qty = (float) ($ligneData['quantite'] ?? 0);
+
+            // Récupérer le vrai prix unitaire depuis la base de données ou le formulaire
+            $prixUnitaire = $produit ? (float) $produit->prix_vente : (float) ($ligneData['prix_unitaire_ht'] ?? 0);
+            $tvaTaux = $produit ? (float) ($produit->tva_taux ?? 0) : 0;
+
+            $ligneHt = $qty * $prixUnitaire;
+            $ligneTva = $ligneHt * ($tvaTaux / 100);
+
+            $totalHt += $ligneHt;
+            $totalTva += $ligneTva;
+        }
+
+        $totalTtc = $totalHt + $totalTva;
+
+        // Créer la vente avec les exacts noms de colonnes de votre migration
         $vente = \App\Models\Vente::create([
             'boutique_id' => $boutiqueId,
-            'client_id' => $data['client_id'],
+            'client_id' => $client->id,
+            'caisse_session_id' => null,
             'user_id' => $userId,
-            'date_vente' => $data['date_vente'],
-            'statut' => 'brouillon',
             'numero' => 'VENTE-' . now()->format('Ymd-His') . '-' . str_pad(mt_rand(1000, 9999), 4, '0', STR_PAD_LEFT),
-            'subtotal' => $data['subtotal'],
-            'total_discount' => $data['total_discount'],
-            'tax_amount' => $data['tax_amount'],
-            'grand_total' => $data['grand_total'],
+            'date_vente' => now(),
+            'statut' => 'validee',
+            'total_ht' => $totalHt,
+            'total_tva' => $totalTva,
+            'total_ttc' => $totalTtc,
+            'remise' => 0,
+            'montant_paye' => $totalTtc,
+            'montant_du' => 0,
+            'mode_paiement' => $request->input('mode_paiement', 'especes'),
         ]);
 
-        // Ajouter les lignes
-        foreach ($data['lignes'] as $ligneData) {
-            $produit = \App\Models\Produit::where('boutique_id', $boutiqueId)
-                ->find($ligneData['produit_id']);
+        // Ajouter les lignes de produits et décrémenter le stock
+        foreach ($lignes as $ligneData) {
+            if (empty($ligneData['produit_id'])) continue;
 
+            $produit = \App\Models\Produit::find($ligneData['produit_id']);
             $qty = (float) $ligneData['quantite'];
-            $prixUnitaire = (float) $ligneData['prix_unitaire_ht'];
-            $remise = isset($ligneData['remise']) ? (float) $ligneData['remise'] : 0;
-            $tvaTaux = isset($ligneData['tva_taux']) ? (float) $ligneData['tva_taux'] : ($produit->tva_taux ?? 18.00);
+            $prixUnitaire = $produit ? (float) $produit->prix_vente : (float) $ligneData['prix_unitaire_ht'];
+            $tvaTaux = $produit ? (float) ($produit->tva_taux ?? 0) : 0;
 
             // Décrémenter le stock
-            $produit->decrement('stock_disponible', $qty);
+            if ($produit && ($produit->gerez_stock ?? true)) {
+                $produit->decrement('stock_disponible', $qty);
+            }
 
-            // Calculs TVA
-            $prixApresRemise = $prixUnitaire * (1 - $remise / 100);
-            $totalHt = $qty * $prixApresRemise;
-            $totalTva = $totalHt * ($tvaTaux / 100);
-            $totalLigne = $totalHt + $totalTva;
+            $totalHtLigne = $qty * $prixUnitaire;
+            $totalTvaLigne = $totalHtLigne * ($tvaTaux / 100);
+            $totalLigne = $totalHtLigne + $totalTvaLigne;
 
-            // Créer la ligne
             $vente->lignes()->create([
                 'produit_id' => $produit->id,
                 'quantite' => $qty,
                 'prix_unitaire_ht' => $prixUnitaire,
                 'tva_taux' => $tvaTaux,
-                'remise' => $remise,
-                'total_ht' => $totalHt,
-                'total_tva' => $totalTva,
+                'remise' => 0,
+                'total_ht' => $totalHtLigne,
+                'total_tva' => $totalTvaLigne,
                 'total_ligne' => $totalLigne,
             ]);
         }
 
-        // Enregistrer les paiements
-        if (!empty($data['paiements'])) {
-            foreach ($data['paiements'] as $paiementData) {
-                $vente->paiements()->create([
-                    'mode_paiement_id' => $paiementData['mode_paiement_id'],
-                    'montant' => (float) $paiementData['montant'],
-                ]);
-            }
+        // Enregistrer le paiement dans la table paiements_vente
+        if ($request->filled('mode_paiement')) {
+            $vente->paiements()->create([
+                'mode' => $request->input('mode_paiement'),
+                'montant' => $totalTtc,
+                'date_paiement' => now(),
+                'user_id' => auth()->id(),
+            ]);
         }
 
-        return redirect()->route('ventes.index')->with('success', 'Vente créée avec succès.');
+        return redirect()->route('ventes.index')->with('success', 'Vente créée et client enregistré avec succès.');
     }
 
     /**
@@ -137,7 +173,6 @@ class VenteController extends Controller
      */
     public function edit(Vente $vente)
     {
-        // Only editable if statut is 'brouillon' or 'en_attente'
         if (!in_array($vente->statut, ['brouillon', 'en_attente'])) {
             return redirect()->route('ventes.show', $vente)->with('error', 'Cette vente ne peut plus être modifiée.');
         }
@@ -172,7 +207,6 @@ class VenteController extends Controller
         if ($vente->statut !== 'en_attente') {
             return redirect()->route('ventes.show', $vente)->with('error', 'Seules les ventes en attente peuvent être validées.');
         }
-        // TODO: Update stock, create accounting entries, etc.
         $vente->update(['statut' => 'validee', 'date_validation' => now()]);
         return redirect()->route('ventes.show', $vente)->with('success', 'Vente validée avec succès.');
     }
@@ -186,10 +220,11 @@ class VenteController extends Controller
             return redirect()->route('ventes.show', $vente)->with('error', 'Cette vente ne peut pas être annulée.');
         }
 
-        // Restore stock for each line
         foreach ($vente->lignes as $ligne) {
             $produit = $ligne->produit;
-            $produit->increment('stock_disponible', $ligne->quantite);
+            if ($produit) {
+                $produit->increment('stock_disponible', $ligne->quantite);
+            }
         }
 
         $vente->update(['statut' => 'annulee']);
