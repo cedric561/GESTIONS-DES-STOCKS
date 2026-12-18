@@ -8,42 +8,24 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Entreprises
-        Schema::create('entreprises', function (Blueprint $table) {
-            $table->id();
-            $table->string('nom');
-            $table->string('sigle')->nullable();
-            $table->text('adresse')->nullable();
-            $table->string('telephone')->nullable();
-            $table->string('email')->nullable();
-            $table->string('site_web')->nullable();
-            $table->string('rc_numero')->nullable();
-            $table->string('nif_numero')->nullable();
-            $table->string('ncc_numero')->nullable();
-            $table->string('logo')->nullable();
-            $table->string('statut')->default('actif');
-            $table->timestamps();
-        });
+       
 
-        // Boutiques
-        Schema::create('boutiques', function (Blueprint $table) {
+       Schema::create('boutiques', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('entreprise_id')->constrained()->cascadeOnDelete();
             $table->string('nom');
-            $table->string('code')->unique();
             $table->text('adresse')->nullable();
+            $table->string('ville')->nullable();
             $table->string('telephone')->nullable();
             $table->string('email')->nullable();
             $table->string('gerant_nom')->nullable();
             $table->string('statut')->default('actif');
+            $table->boolean('est_principale')->default(false);
             $table->json('config_tva')->nullable();
             $table->json('config_devise')->nullable();
             $table->timestamps();
         });
 
-        // Update users table to add boutique_id and entreprise_id
         Schema::table('users', function (Blueprint $table) {
-            $table->foreignId('entreprise_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('boutique_id')->nullable()->constrained()->nullOnDelete();
             $table->string('telephone')->nullable();
             $table->string('avatar')->nullable();
@@ -57,7 +39,6 @@ return new class extends Migration
             $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
             $table->string('nom');
             $table->text('description')->nullable();
-            $table->string('code')->nullable();
             $table->boolean('actif')->default(true);
             $table->timestamps();
         });
@@ -67,17 +48,17 @@ return new class extends Migration
             $table->id();
             $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
             $table->foreignId('famille_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('code')->unique();
             $table->string('nom');
+            $table->string('unite', 50)->default('pc');
             $table->text('description')->nullable();
-            $table->string('unite')->default('pcs');
+            $table->string('reference', 100)->nullable();
+            $table->boolean('est_service')->default(false);
             $table->decimal('prix_achat', 15, 2)->default(0);
             $table->decimal('prix_vente', 15, 2)->default(0);
             $table->decimal('prix_vente_ttc', 15, 2)->default(0);
             $table->decimal('tva_taux', 5, 2)->default(18.00);
             $table->integer('seuil_alerte')->default(5);
             $table->integer('stock_max')->nullable();
-            $table->string('code_barre')->nullable();
             $table->string('image')->nullable();
             $table->boolean('actif')->default(true);
             $table->integer('stock_disponible')->default(0);
@@ -97,27 +78,12 @@ return new class extends Migration
             $table->unique(['boutique_id', 'produit_id']);
         });
 
-        // Mouvements stock
-        Schema::create('mouvements_stock', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('produit_id')->constrained()->cascadeOnDelete();
-            $table->string('type'); // entree, sortie, transfert, ajustement, inventaire
-            $table->string('reference_type')->nullable(); // vente, achat, bon_commande, etc.
-            $table->unsignedBigInteger('reference_id')->nullable();
-            $table->decimal('quantite', 15, 3);
-            $table->decimal('prix_unitaire', 15, 2)->nullable();
-            $table->text('motif')->nullable();
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $table->timestamps();
-        });
+       
 
         // Fournisseurs
         Schema::create('fournisseurs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
             $table->string('nom');
-            $table->string('code')->nullable();
             $table->text('adresse')->nullable();
             $table->string('telephone')->nullable();
             $table->string('email')->nullable();
@@ -136,11 +102,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
             $table->string('nom');
-            $table->string('code')->nullable();
             $table->text('adresse')->nullable();
             $table->string('telephone')->nullable();
             $table->string('email')->nullable();
-            $table->string('type')->default('particulier'); // particulier, entreprise
+            $table->string('type')->default('particulier'); // particulier
             $table->string('rc_numero')->nullable();
             $table->string('nif_numero')->nullable();
             $table->decimal('encours_max', 15, 2)->default(0);
@@ -535,11 +500,9 @@ return new class extends Migration
         Schema::dropIfExists('produits');
         Schema::dropIfExists('familles');
         Schema::table('users', function (Blueprint $table) {
-            $table->dropForeign(['entreprise_id']);
             $table->dropForeign(['boutique_id']);
-            $table->dropColumn(['entreprise_id', 'boutique_id', 'role', 'telephone', 'avatar', 'last_login_at', 'actif']);
+            $table->dropColumn(['boutique_id', 'role', 'telephone', 'avatar', 'last_login_at', 'actif']);
         });
         Schema::dropIfExists('boutiques');
-        Schema::dropIfExists('entreprises');
     }
 };

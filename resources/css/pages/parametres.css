@@ -27,34 +27,9 @@
     @apply text-sm text-slate-500 dark:text-slate-400 mb-6;
 }
 
-/* Entreprise Form */
-.entreprise-form {
-    @apply space-y-6;
-}
 
-.entreprise-form-section {
-    @apply bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6;
-}
 
-.entreprise-form-grid {
-    @apply grid gap-4 md:grid-cols-2;
-}
 
-.entreprise-logo-upload {
-    @apply col-span-1 md:col-span-2;
-}
-
-.entreprise-logo-preview {
-    @apply w-24 h-24 rounded-lg border border-slate-200 dark:border-slate-600 overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center;
-}
-
-.entreprise-logo-preview img {
-    @apply w-full h-full object-cover;
-}
-
-.entreprise-logo-placeholder {
-    @apply text-slate-400 text-center;
-}
 
 /* Boutiques */
 .boutiques-table {

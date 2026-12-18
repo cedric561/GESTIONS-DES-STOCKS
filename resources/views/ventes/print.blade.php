@@ -15,22 +15,9 @@
 </head>
 <body class="font-sans text-gray-900" style="font-size: 12px;">
     <div class="max-w-3xl mx-auto p-6">
-        {{-- En-tête entreprise --}}
         <div class="mb-8 border-b-2 border-gray-900 pb-6">
             <div class="flex justify-between items-start">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900">{{ $vente->boutique?->entreprise?->nom ?? 'Mon Entreprise' }}</h1>
-                    <p class="text-gray-600">{{ $vente->boutique?->entreprise?->adresse ?? '' }}</p>
-                    <p class="text-gray-600">{{ $vente->boutique?->entreprise?->ville ?? '' }} {{ $vente->boutique?->entreprise?->pays ?? '' }}</p>
-                    <p class="text-gray-600">Tél : {{ $vente->boutique?->entreprise?->telephone ?? '' }}</p>
-                    <p class="text-gray-600">Email : {{ $vente->boutique?->entreprise?->email ?? '' }}</p>
-                    @if($vente->boutique?->entreprise?->rcs)
-                    <p class="text-gray-600">RCS : {{ $vente->boutique?->entreprise?->rcs }}</p>
-                    @endif
-                    @if($vente->boutique?->entreprise?->nif)
-                    <p class="text-gray-600">NIF : {{ $vente->boutique?->entreprise?->nif }}</p>
-                    @endif
-                </div>
+               
                 <div class="text-right">
                     <h2 class="text-2xl font-bold text-gray-900 mb-2">FACTURE</h2>
                     <p class="text-lg font-medium">N° {{ $vente->numero }}</p>

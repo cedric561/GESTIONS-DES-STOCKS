@@ -1,0 +1,254 @@
+﻿app\Http\Controllers\CaisseController.php:46: 'code' => 'nullable|string|max:50',
+app\Http\Controllers\CaisseController.php:82: 'code' => 'nullable|string|max:50',
+app\Http\Controllers\CaisseController.php:234: 'reference' => $v->numero,
+app\Http\Controllers\CaisseController.php:249: 'reference' => $p->reference,
+app\Http\Controllers\CaisseController.php:264: 'reference' => $d->reference,
+app\Http\Controllers\CaisseController.php:337: 'reference' => $v->numero,
+app\Http\Controllers\CaisseController.php:368: 'reference' => $p->reference,
+app\Http\Controllers\CaisseController.php:399: 'reference' => $d->reference,
+app\Http\Controllers\CaisseController.php:474: 'reference' => 'nullable|string|max:255',
+app\Http\Controllers\CaisseController.php:501: 'numero' => $validated['reference'] ?? 'MANUELLE',
+app\Http\Controllers\CaisseController.php:516: 'reference' => $validated['reference'],
+app\Http\Controllers\CaisseController.php:579: 'reference' => 'nullable|string|max:255',
+app\Http\Controllers\DepenseCategorieController.php:15: $categories = DepenseCategorie::query()
+app\Http\Controllers\DepenseController.php:19: ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
+app\Http\Controllers\MouvementCaisseController.php:127: 'reference' => ['nullable', 'string', 'max:255'],
+app\Http\Controllers\ParametreController.php:117: 'code' => [
+app\Http\Controllers\ParametreController.php:183: 'code' => [
+app\Http\Controllers\ProduitController.php:32: ->orWhere('reference', 'like', "%{$search}%")
+app\Http\Controllers\RapportController.php:80: $categories = Categorie::where('actif', true)->get();
+app\Http\Controllers\RapportController.php:85: ->when($request->categorie_id, fn($q) => $q->whereHas('produit', fn($sq) => $sq->where('categorie_id', $request->categorie_id)))
+app\Http\Controllers\RapportController.php:98: ->when($request->categorie_id, fn($q) => $q->where('p.categorie_id', $request->categorie_id))
+app\Http\Controllers\RapportController.php:169: $categories = \App\Models\DepenseCategorie::where('actif', true)->get();
+app\Http\Controllers\RapportController.php:176: ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id));
+app\Http\Controllers\RapportController.php:341: $categories = Categorie::where('actif', true)->get();
+app\Http\Controllers\RapportController.php:346: ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
+app\Http\Controllers\RapportController.php:412: $query->join('categories', 'produits.categorie_id', '=', 'categories.id')
+app\Http\Requests\StoreCategorieRequest.php:31: 'code' => ['nullable', 'string', 'max:50', Rule::unique('categories', 'code')->where('boutique_id', $boutiqueId)],
+app\Http\Requests\StoreFournisseurRequest.php:60: 'code' => $this->input('code') ?? 'FOU-'.str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT),
+app\Http\Requests\StoreMarqueRequest.php:31: 'code' => ['nullable', 'string', 'max:50', Rule::unique('marques', 'code')->where('boutique_id', $boutiqueId)],
+app\Http\Requests\StoreModePaiementRequest.php:30: 'code' => ['nullable', 'string', 'max:50', Rule::unique('modes_paiement', 'code')->where('boutique_id', $boutiqueId)],
+app\Http\Requests\StoreModePaiementRequest.php:68: 'code' => $this->input('code') ?? 'MP-'.str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT),
+app\Http\Requests\StoreProduitRequest.php:20: 'reference' => ['nullable', 'string', 'max:100'],
+app\Http\Requests\UpdateCategorieRequest.php:26: 'code' => ['nullable', 'string', 'max:50', Rule::unique('categories', 'code')->where('boutique_id', $boutiqueId)->ignore($categorie->id)],
+app\Http\Requests\UpdateClientRequest.php:32: 'code' => ['nullable', 'string', 'max:50', Rule::unique('clients', 'code')->where('boutique_id', $boutiqueId)->ignore($clientId)],
+app\Http\Requests\UpdateClientRequest.php:65: 'code' => $this->input('code') ?? $this->route('client')->code,
+app\Http\Requests\UpdateFournisseurRequest.php:27: 'code' => ['nullable', 'string', 'max:50', Rule::unique('fournisseurs', 'code')->where('boutique_id', $boutiqueId)->ignore($fournisseur->id)],
+app\Http\Requests\UpdateFournisseurRequest.php:60: 'code' => $this->input('code') ?? $this->route('fournisseur')->code,
+app\Http\Requests\UpdateMarqueRequest.php:23: 'code' => ['nullable', 'string', 'max:50', Rule::unique('marques', 'code')->where('boutique_id', $boutiqueId)->ignore($marque->id)],
+app\Http\Requests\UpdateModePaiementRequest.php:32: 'code' => ['nullable', 'string', 'max:50', Rule::unique('modes_paiement', 'code')->where('boutique_id', $boutiqueId)->ignore($modeId)],
+app\Http\Requests\UpdateModePaiementRequest.php:59: 'code' => $this->input('code') ?? 'MP-'.str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT),
+app\Http\Requests\UpdateProduitRequest.php:31: 'categorie_id' => ['nullable', Rule::exists('categories', 'id')->where('boutique_id', $boutiqueId)],
+app\Http\Requests\UpdateProduitRequest.php:32: 'marque_id' => ['nullable', Rule::exists('marques', 'id')->where('boutique_id', $boutiqueId)],
+app\Http\Requests\UpdateProduitRequest.php:33: 'code' => ['required', 'string', 'max:50', Rule::unique('produits', 'code')->ignore($produit->id)],
+app\Http\Requests\UpdateProduitRequest.php:35: 'reference' => ['nullable', 'string', 'max:100'],
+app\Http\Requests\UpdateProduitRequest.php:47: 'code_barre' => ['nullable', 'string', 'max:100', Rule::unique('produits', 'code_barre')->ignore($produit->id)],
+app\Http\Requests\UpdateProduitRequest.php:63: 'categorie_id.exists' => 'La catégorie sélectionnée n\'existe pas.',
+app\Http\Requests\UpdateProduitRequest.php:64: 'marque_id.exists' => 'La marque sélectionnée n\'existe pas.',
+app\Http\Requests\UpdateProduitRequest.php:78: 'code_barre.unique' => 'Ce code-barres est déjà utilisé.',
+app\Models\Caisse.php:15: 'boutique_id', 'nom', 'code', 'type', 'solde_initial', 'devise', 'actif'
+app\Models\Categorie.php:15: 'boutique_id', 'nom', 'description', 'code', 'actif'
+app\Models\Categorie.php:29: return $this->hasMany(Produit::class, 'categorie_id');
+app\Models\Depense.php:16: 'categorie_id', 'categorie', 'libelle', 'montant', 'mode_paiement',
+app\Models\Depense.php:17: 'reference', 'statut', 'notes'
+app\Models\Depense.php:42: return $this->belongsTo(DepenseCategorie::class, 'categorie_id');
+app\Models\DepenseCategorie.php:15: 'boutique_id', 'nom', 'code', 'description', 'actif'
+app\Models\DepenseCategorie.php:29: return $this->hasMany(Depense::class, 'categorie_id');
+app\Models\Fournisseur.php:15: 'boutique_id', 'nom', 'code', 'adresse', 'ville', 'code_postal', 'telephone', 'telefa', 'email',
+app\Models\Marque.php:15: 'boutique_id', 'nom', 'description', 'code', 'actif'
+app\Models\ModePaiement.php:15: 'boutique_id', 'nom', 'code', 'type', 'actif', 'frais_taux', 'description'
+app\Models\MouvementCaisse.php:15: 'caisse_session_id', 'user_id', 'type', 'montant', 'libelle', 'reference', 'date_mouvement',
+app\Models\PaiementFournisseur.php:16: 'reference', 'date_paiement', 'notes', 'user_id'
+app\Models\PaiementVente.php:15: 'vente_id', 'caisse_session_id', 'montant', 'mode', 'reference',
+app\Models\Produit.php:16: 'reference', 'description',  'prix_achat', 'prix_vente', 'prix_vente_ttc',
+app\Models\Tva.php:16: 'code',
+database\factories\CategorieFactory.php:11: protected $model = Categorie::class;
+database\factories\CategorieFactory.php:19: 'code' => strtoupper(fake()->lexify('???')),
+database\factories\ClientFactory.php:18: 'code' => fake()->bothify('CL-????'),
+database\factories\FournisseurFactory.php:18: 'code' => fake()->bothify('FOU-????'),
+database\factories\MarqueFactory.php:11: protected $model = Marque::class;
+database\factories\MarqueFactory.php:19: 'code' => $this->faker->unique()->bothify('MK-????'),
+database\factories\ModePaiementFactory.php:18: 'code' => $this->faker->unique()->bothify('MP-????'),
+database\factories\ProduitFactory.php:19: 'categorie_id' => null,
+database\factories\ProduitFactory.php:20: 'marque_id' => null,
+database\factories\ProduitFactory.php:21: 'code' => strtoupper(fake()->unique()->numerify('PRD-######')),
+database\factories\ProduitFactory.php:31: 'code_barre' => fake()->optional()->ean13(),
+database\migrations\2026_12_11_000001_create_full_schema.php:54: $table->string('reference', 100)->nullable();
+database\migrations\2026_12_11_000001_create_full_schema.php:122: $table->string('code')->nullable();
+database\migrations\2026_12_11_000001_create_full_schema.php:189: $table->string('reference')->nullable();
+database\migrations\2026_12_11_000001_create_full_schema.php:323: $table->string('reference')->nullable();
+database\migrations\2026_12_11_000001_create_full_schema.php:360: $table->string('reference')->nullable();
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:16: // 2. Rename famille_id to categorie_id in produits table if needed
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:17: if (Schema::hasColumn('produits', 'famille_id') && !Schema::hasColumn('produits', 'categorie_id')) {
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:21: $table->renameColumn('famille_id', 'categorie_id');
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:25: $table->foreign('categorie_id')->references('id')->on('categories')->nullOnDelete();
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:36: $table->string('code')->nullable();
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:59: $table->string('code')->nullable();
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:73: $table->string('code')->nullable();
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:80: // 4. Add marque_id to produits if missing
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:81: if (!Schema::hasColumn('produits', 'marque_id')) {
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:83: $table->foreignId('marque_id')->nullable()->after('categorie_id')->constrained('marques')->nullOnDelete();
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:87: // 5. Add categorie_id to depenses if missing
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:88: if (!Schema::hasColumn('depenses', 'categorie_id')) {
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:90: $table->foreignId('categorie_id')->nullable()->after('user_id')->constrained('depense_categories')->nullOnDelete();
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:97: if (Schema::hasColumn('depenses', 'categorie_id')) {
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:99: $table->dropForeign(['categorie_id']);
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:100: $table->dropColumn('categorie_id');
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:104: if (Schema::hasColumn('produits', 'marque_id')) {
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:106: $table->dropForeign(['marque_id']);
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:107: $table->dropColumn('marque_id');
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:120: if (Schema::hasColumn('produits', 'categorie_id')) {
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:122: $table->dropForeign(['categorie_id']);
+database\migrations\2026_12_11_000002_update_schema_to_categories_and_add_missing.php:123: $table->renameColumn('categorie_id', 'famille_id');
+database\migrations\2026_12_14_000001_create_mouvements_caisse_table.php:18: $table->string('reference')->nullable();
+database\migrations\2026_12_14_000002_create_tvas_table.php:14: $table->string('code')->unique();
+database\migrations\2026_12_14_000002_create_tvas_table.php:22: $table->unique(['boutique_id', 'code']);
+database\migrations\2026_12_15_001945_add_missing_columns_to_produits_table.php:16: if (!Schema::hasColumn('produits', 'reference')) {
+database\migrations\2026_12_15_001945_add_missing_columns_to_produits_table.php:17: $table->string('reference')->nullable()->after('nom');
+database\migrations\2026_12_15_001945_add_missing_columns_to_produits_table.php:33: if (Schema::hasColumn('produits', 'reference')) {
+database\migrations\2026_12_15_001945_add_missing_columns_to_produits_table.php:34: $table->dropColumn('reference');
+database\migrations\2026_12_16_205511_retirer_colonnes_inutiles_de_produits.php:11: // 1) Retirer les clés étrangères de categorie_id et marque_id
+database\migrations\2026_12_16_205511_retirer_colonnes_inutiles_de_produits.php:12: foreach (['categorie_id', 'marque_id'] as $colonne) {
+database\migrations\2026_12_16_205511_retirer_colonnes_inutiles_de_produits.php:21: foreach (['categorie_id', 'marque_id', 'code', 'code_barre', 'reference'] as $colonne) {
+resources\views\caisse\mouvements\form.blade.php:59: <input id="reference" name="reference" type="text" maxlength="255" value="{{ old('reference', $mouvement->reference) }}" class="mt-1 w-full rounded-lg border-gray-300">
+resources\views\caisse\create-mouvement.blade.php:108: <input type="text" name="reference" id="reference" value="{{ old('reference') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Numéro de facture, bon de commande, référence interne...">
+resources\views\caisse\create-mouvement.blade.php:109: @error('reference')
+resources\views\caisse\create.blade.php:50: <input type="text" name="code" id="code" value="{{ old('code') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+resources\views\caisse\create.blade.php:51: @error('code')
+resources\views\caisse\edit-mouvement.blade.php:73: @error('reference')
+resources\views\caisse\edit.blade.php:36: <input type="text" name="code" id="code" value="{{ old('code', $caisse->code) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+resources\views\caisse\edit.blade.php:37: @error('code')
+resources\views\caisse\mouvements.blade.php:108: <td class="px-6 py-4 text-sm text-gray-500">{{ $mouvement['reference'] ?? 'N/A' }}</td>
+resources\views\caisse\rapport-journalier.blade.php:139: <td class="px-6 py-4 text-sm text-gray-500">{{ $mouvement['reference'] ?? 'N/A' }}</td>
+resources\views\depenses\create.blade.php:30: <label for="categorie_id" class="block text-sm font-medium text-gray-700 mb-1">Catégorie <span class="text-red-500">*</span></label>
+resources\views\depenses\create.blade.php:31: <select id="categorie_id" name="categorie_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
+resources\views\depenses\edit.blade.php:17: <label for="categorie_id" class="block text-sm font-medium text-gray-700 mb-1">Catégorie <span class="text-red-500">*</span></label>
+resources\views\depenses\edit.blade.php:18: <select id="categorie_id" name="categorie_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
+resources\views\depenses\edit.blade.php:21: <option value="{{ $categorie->id }}" {{ old('categorie_id') == $categorie->id ? 'selected' : '' || $depense->categorie_id == $categorie->id ? 'selected' : '' }}>
+resources\views\depenses\index.blade.php:26: <select id="filter-categorie" name="categorie_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+resources\views\depenses\show.blade.php:20: <dd class="col-sm-9">{{ $depense->categorie->nom ?? '-' }}</dd>
+resources\views\parametres\tva-create.blade.php:26: <input type="text" name="code" value="{{ old('code') }}" placeholder="TVA20" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono uppercase">
+resources\views\parametres\tva-edit.blade.php:27: <input type="text" name="code" value="{{ old('code', $tva->code) }}" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono uppercase">
+resources\views\produits\create.blade.php:69: value="{{ old('reference') }}"
+resources\views\produits\create.blade.php:72: @error('reference') border-red-500 @enderror"
+resources\views\produits\create.blade.php:74: @error('reference')
+resources\views\produits\edit.blade.php:38: <input type="text" id="reference" name="reference" value="{{ old('reference', $produit->reference) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm @error('reference') border-red-500 @enderror">
+resources\views\produits\edit.blade.php:39: @error('reference')
+resources\views\produits\import.blade.php:27: <code class="bg-white px-2 py-1 rounded">code_barre</code>,
+resources\views\produits\show.blade.php:50: @if($produit->code_barre)
+resources\views\produits\show.blade.php:51: <p class="text-sm text-gray-500">Code barre: {{ $produit->code_barre }}</p>
+resources\views\rapports\depenses.blade.php:29: <select name="categorie_id" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+resources\views\rapports\depenses.blade.php:32: <option value="{{ $cat->id }}" {{ request('categorie_id') == $cat->id ? 'selected' : '' }}>{{ $cat->nom }}</option>
+resources\views\rapports\depenses.blade.php:85: <td class="px-4 py-3 text-sm text-gray-900">{{ $depense->categorie->nom ?? '-' }}</td>
+resources\views\rapports\produits.blade.php:29: <select name="categorie_id" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+resources\views\rapports\produits.blade.php:32: <option value="{{ $categorie->id }}" {{ request('categorie_id') == $categorie->id ? 'selected' : '' }}>{{ $categorie->nom }}</option>
+resources\views\rapports\produits.blade.php:91: <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->categorie?->nom ?? '-' }}</td>
+resources\views\rapports\stock.blade.php:88: <td class="px-4 py-3 text-sm text-gray-900">{{ $stockItem->produit->categorie->nom ?? '-' }}</td>
+tests\Feature\CategorieTest.php:24: Categorie::factory()->count(3)->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\CategorieTest.php:68: $categorie = Categorie::factory()->create([
+tests\Feature\CategorieTest.php:82: $categorie = Categorie::factory()->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\CategorieTest.php:93: $categorie = Categorie::factory()->create([
+tests\Feature\CategorieTest.php:116: $categorie = Categorie::factory()->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\CategorieTest.php:127: $categorie = Categorie::factory()->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\CategorieTest.php:139: $categorie = Categorie::factory()->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\CategorieTest.php:140: Produit::factory()->create(['categorie_id' => $categorie->id, 'boutique_id' => $this->user->boutique_id]);
+tests\Feature\CategorieTest.php:152: $categorie = Categorie::factory()->create([
+tests\Feature\CategorieTest.php:170: Categorie::factory()->create([
+tests\Feature\CategorieTest.php:175: Categorie::factory()->create([
+tests\Feature\CategorieTest.php:193: Categorie::factory()->create(['boutique_id' => $this->user->boutique_id, 'nom' => 'Ma Catégorie']);
+tests\Feature\CategorieTest.php:194: Categorie::factory()->create(['boutique_id' => $otherUser->boutique_id, 'nom' => 'Autre Catégorie']);
+tests\Feature\ClientTest.php:43: 'code' => 'CLI-0001',
+tests\Feature\ClientTest.php:53: 'code' => 'CLI-0001',
+tests\Feature\ClientTest.php:62: 'code' => 'TEST-CODE',
+tests\Feature\ClientTest.php:72: 'code' => 'CLI-0002',
+tests\Feature\ClientTest.php:99: 'code' => 'CLI-0003',
+tests\Feature\ClientTest.php:104: 'code' => 'CLI-0003',
+tests\Feature\ClientTest.php:113: 'code' => 'CLI-0003',
+tests\Feature\ClientTest.php:135: 'code' => 'CLI-0005',
+tests\Feature\FournisseurTest.php:43: 'code' => 'FOU-0001',
+tests\Feature\FournisseurTest.php:53: 'code' => 'FOU-0001',
+tests\Feature\FournisseurTest.php:62: 'code' => 'TEST-CODE',
+tests\Feature\FournisseurTest.php:72: 'code' => 'FOU-0002',
+tests\Feature\FournisseurTest.php:99: 'code' => 'FOU-0003',
+tests\Feature\FournisseurTest.php:104: 'code' => 'FOU-0003',
+tests\Feature\FournisseurTest.php:113: 'code' => 'FOU-0003',
+tests\Feature\FournisseurTest.php:135: 'code' => 'FOU-0005',
+tests\Feature\MarqueTest.php:24: Marque::factory()->count(3)->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\MarqueTest.php:68: $marque = Marque::factory()->create([
+tests\Feature\MarqueTest.php:82: $marque = Marque::factory()->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\MarqueTest.php:93: $marque = Marque::factory()->create([
+tests\Feature\MarqueTest.php:116: $marque = Marque::factory()->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\MarqueTest.php:127: $marque = Marque::factory()->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\MarqueTest.php:139: $marque = Marque::factory()->create(['boutique_id' => $this->user->boutique_id]);
+tests\Feature\MarqueTest.php:140: Produit::factory()->create(['marque_id' => $marque->id, 'boutique_id' => $this->user->boutique_id]);
+tests\Feature\MarqueTest.php:152: $marque = Marque::factory()->create([
+tests\Feature\MarqueTest.php:171: Marque::factory()->create(['boutique_id' => $this->user->boutique_id, 'nom' => 'Ma Marque']);
+tests\Feature\MarqueTest.php:172: Marque::factory()->create(['boutique_id' => $otherUser->boutique_id, 'nom' => 'Autre Marque']);
+tests\Feature\ModelsRelationsTest.php:25: 'code' => 'TB01'
+tests\Feature\ModelsRelationsTest.php:35: $categorie = Categorie::create(['boutique_id' => $boutique->id, 'nom' => 'Cat Test']);
+tests\Feature\ModelsRelationsTest.php:36: $marque = Marque::create(['boutique_id' => $boutique->id, 'nom' => 'Marque Test']);
+tests\Feature\ModelsRelationsTest.php:39: $depenseCat = DepenseCategorie::create(['boutique_id' => $boutique->id, 'nom' => 'Loyer']);
+tests\Feature\ModelsRelationsTest.php:49: 'categorie_id' => $categorie->id,
+tests\Feature\ModelsRelationsTest.php:50: 'marque_id' => $marque->id,
+tests\Feature\ModelsRelationsTest.php:51: 'code' => 'P001',
+tests\Feature\ModelsRelationsTest.php:64: $this->assertNotNull($produit->categorie);
+tests\Feature\PagesSmokeTest.php:58: 'config_devise' => ['code' => 'XOF', 'symbole' => 'FCFA'],
+tests\Feature\PagesSmokeTest.php:65: $this->categorie = Categorie::create([
+tests\Feature\PagesSmokeTest.php:69: 'code' => 'CAT01',
+tests\Feature\PagesSmokeTest.php:73: $this->marque = Marque::create([
+tests\Feature\PagesSmokeTest.php:77: 'code' => 'MK01',
+tests\Feature\PagesSmokeTest.php:92: 'code' => 'ESP',
+tests\Feature\PagesSmokeTest.php:102: 'code' => 'CL01',
+tests\Feature\PagesSmokeTest.php:115: 'code' => 'FOU01',
+tests\Feature\PagesSmokeTest.php:131: 'categorie_id' => $this->categorie->id,
+tests\Feature\PagesSmokeTest.php:132: 'marque_id' => $this->marque->id,
+tests\Feature\PagesSmokeTest.php:133: 'code' => 'PRD001',
+tests\Feature\PagesSmokeTest.php:152: 'code' => 'CP01',
+tests\Feature\PagesSmokeTest.php:742: 'code' => 'TVA20',
+tests\Feature\PagesSmokeTest.php:756: 'code' => 'TVA20',
+tests\Feature\PagesSmokeTest.php:771: 'code' => 'TVA10',
+tests\Feature\PagesSmokeTest.php:788: 'code' => 'TVA10',
+tests\Feature\PagesSmokeTest.php:798: 'code' => 'TVA10',
+tests\Feature\PagesSmokeTest.php:826: 'code' => 'TVA5',
+tests\Feature\PagesSmokeTest.php:851: 'code' => 'TVA20',
+tests\Feature\PagesSmokeTest.php:862: 'code' => 'TVA15',
+tests\Feature\PagesSmokeTest.php:880: 'code' => 'TVA15',
+tests\Feature\PagesSmokeTest.php:890: 'code' => 'TVA20',
+tests\Feature\PagesSmokeTest.php:901: 'code' => 'TVA15',
+tests\Feature\PagesSmokeTest.php:919: 'code' => 'TVA15',
+tests\Feature\ProduitTest.php:23: $this->categorie = Categorie::factory()->create(['boutique_id' => $this->user->boutique_id, 'actif' => true]);
+tests\Feature\ProduitTest.php:24: $this->marque = Marque::factory()->create(['boutique_id' => $this->user->boutique_id, 'actif' => true]);
+tests\Feature\ProduitTest.php:64: 'code' => 'PROD001',
+tests\Feature\ProduitTest.php:65: 'code_barre' => '1234567890123',
+tests\Feature\ProduitTest.php:71: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:72: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:81: $produit = \App\Models\Produit::where('code', 'PROD001')->first();
+tests\Feature\ProduitTest.php:86: 'code' => 'PROD001',
+tests\Feature\ProduitTest.php:96: 'code' => '',
+tests\Feature\ProduitTest.php:100: $response->assertSessionHasErrors(['nom', 'code', 'prix_vente']);
+tests\Feature\ProduitTest.php:108: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:109: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:124: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:125: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:142: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:143: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:149: 'code' => $produit->code,
+tests\Feature\ProduitTest.php:150: 'code_barre' => $produit->code_barre,
+tests\Feature\ProduitTest.php:156: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:157: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:177: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:178: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:194: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:195: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:218: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:219: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:239: 'code' => 'ORD001',
+tests\Feature\ProduitTest.php:241: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:242: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:248: 'code' => 'SOU001',
+tests\Feature\ProduitTest.php:250: 'categorie_id' => $this->categorie->id,
+tests\Feature\ProduitTest.php:251: 'marque_id' => $this->marque->id,
+tests\Feature\ProduitTest.php:265: $otherCategorie = Categorie::factory()->create(['boutique_id' => $otherUser->boutique_id, 'actif' => true]);
+tests\Feature\ProduitTest.php:266: $otherMarque = Marque::factory()->create(['boutique_id' => $otherUser->boutique_id, 'actif' => true]);
+tests\Feature\ProduitTest.php:269: Produit::factory()->create(['boutique_id' => $this->user->boutique_id, 'nom' => 'Mon Produit', 'categorie_id' => $this->categorie->id, 'marque_id' => $this->marque->id, 'unite' => $this->unite->symbole]);
+tests\Feature\ProduitTest.php:270: Produit::factory()->create(['boutique_id' => $otherUser->boutique_id, 'nom' => 'Autre Produit', 'categorie_id' => $otherCategorie->id, 'marque_id' => $otherMarque->id, 'unite' => $otherUnite->symbole]);

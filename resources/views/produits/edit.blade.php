@@ -32,13 +32,7 @@
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
-                <div>
-                    <label for="code" class="block text-sm font-medium text-gray-700 mb-1">Code <span class="text-red-500">*</span></label>
-                    <input type="text" id="code" name="code" value="{{ old('code', $produit->code) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm @error('code') border-red-500 @enderror" required>
-                    @error('code')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
+               
                 <div>
                     <label for="reference" class="block text-sm font-medium text-gray-700 mb-1">Référence</label>
                     <input type="text" id="reference" name="reference" value="{{ old('reference', $produit->reference) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm @error('reference') border-red-500 @enderror">
@@ -46,37 +40,9 @@
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
-                <div>
-                    <label for="code_barre" class="block text-sm font-medium text-gray-700 mb-1">Code barre</label>
-                    <input type="text" id="code_barre" name="code_barre" value="{{ old('code_barre', $produit->code_barre) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm @error('code_barre') border-red-500 @enderror">
-                    @error('code_barre')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="categorie_id" class="block text-sm font-medium text-gray-700 mb-1">Catégorie <span class="text-red-500">*</span></label>
-                    <select id="categorie_id" name="categorie_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm @error('categorie_id') border-red-500 @enderror" required>
-                        <option value="">Sélectionner</option>
-                        @foreach($categories as $categorie)
-                            <option value="{{ $categorie->id }}" {{ (old('categorie_id', $produit->categorie_id) == $categorie->id) ? 'selected' : '' }}>{{ $categorie->nom }}</option>
-                        @endforeach
-                    </select>
-                    @error('categorie_id')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="marque_id" class="block text-sm font-medium text-gray-700 mb-1">Marque</label>
-                    <select id="marque_id" name="marque_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm @error('marque_id') border-red-500 @enderror">
-                        <option value="">Sélectionner</option>
-                        @foreach($marques as $marque)
-                            <option value="{{ $marque->id }}" {{ (old('marque_id', $produit->marque_id) == $marque->id) ? 'selected' : '' }}>{{ $marque->nom }}</option>
-                        @endforeach
-                    </select>
-                    @error('marque_id')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
+                
+                
+                
                 <div>
                     <label for="unite_id" class="block text-sm font-medium text-gray-700 mb-1">Unité <span class="text-red-500">*</span></label>
                     <select id="unite_id" name="unite_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm @error('unite_id') border-red-500 @enderror" required>

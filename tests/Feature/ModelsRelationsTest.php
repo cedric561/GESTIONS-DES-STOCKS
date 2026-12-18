@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\{
-    Entreprise, Boutique, User, Categorie, Marque, Unite, ModePaiement,
+     Boutique, User, Categorie, Marque, Unite, ModePaiement,
     DepenseCategorie, Produit, Stock, MouvementStock, Client, Fournisseur,
     Caisse, CaisseSession, Vente, VenteLigne, PaiementVente, AvoirVente,
     AvoirVenteLigne, BonCommande, BonCommandeLigne, Reception, ReceptionLigne,
@@ -20,9 +20,7 @@ class ModelsRelationsTest extends TestCase
 
     public function test_all_models_can_instantiate_and_load_relations()
     {
-        $entreprise = Entreprise::create(['nom' => 'Test Entreprise']);
         $boutique = Boutique::create([
-            'entreprise_id' => $entreprise->id,
             'nom' => 'Test Boutique',
             'code' => 'TB01'
         ]);
@@ -32,7 +30,6 @@ class ModelsRelationsTest extends TestCase
             'email' => 'test@example.com',
             'password' => bcrypt('password'),
             'boutique_id' => $boutique->id,
-            'entreprise_id' => $entreprise->id
         ]);
 
         $categorie = Categorie::create(['boutique_id' => $boutique->id, 'nom' => 'Cat Test']);

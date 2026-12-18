@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Spatie\LaravelPdf\Facades\Pdf;
 use App\Models\Vente;
 use App\Models\VenteLigne;
 use App\Models\Produit;
@@ -16,7 +17,6 @@ use App\Models\MouvementCaisse;
 use App\Models\Depense;
 use App\Models\CreditClient;
 use App\Models\CreditFournisseur;
-use App\Models\Entreprise;
 
 class RapportController extends Controller
 {
@@ -74,31 +74,131 @@ class RapportController extends Controller
     /**
      * Stock report.
      */
-    public function stock(Request $request)
+   public function stock(Request $request)
+{
+    $boutiqueId = $this->getBoutiqueId();
+
+    $boutiques = Boutique::where('statut', 'actif')->get();
+
+    $query = \App\Models\Stock::query()
+        ->with(['produit', 'boutique'])        
+        ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+        ->when($request->filled('search'), function ($q) use ($request) {
+            $q->whereHas('produit', function ($sq) use ($request) {
+                $sq->where('nom', 'like', '%' . $request->search . '%');
+            });
+        })
+        ->when($request->filtre === 'alerte', function ($q) {
+            $q->whereRaw(
+                'quantite <= (SELECT seuil_alerte FROM produits WHERE id = stocks.produit_id)
+                AND quantite > 0'
+            );
+        })
+        ->when($request->filtre === 'rupture', function ($q) {
+            $q->where('quantite', '<=', 0);
+        })
+        ->latest('updated_at');
+
+    // Nombre de produits en stock
+    $nbProduitsStock = (clone $query)->count();
+
+    // Valorisation du stock au prix d'achat
+    $valorisationHt = \App\Models\Stock::query()
+        ->from('stocks as s')
+        ->join('produits as p', 's.produit_id', '=', 'p.id')
+        ->when($boutiqueId, fn($q) => $q->where('s.boutique_id', $boutiqueId))
+        ->when($request->filled('search'), function ($q) use ($request) {
+            $q->where('p.nom', 'like', '%' . $request->search . '%');
+        })
+        ->when($request->filtre === 'alerte', function ($q) {
+            $q->whereRaw(
+                's.quantite <= (SELECT seuil_alerte FROM produits WHERE id = s.produit_id)
+                AND s.quantite > 0'
+            );
+        })
+        ->when($request->filtre === 'rupture', function ($q) {
+            $q->where('s.quantite', '<=', 0);
+        })
+        ->selectRaw('SUM(s.quantite * p.prix_achat) as total_ht')
+        ->value('total_ht');
+
+    // Produits en alerte
+    $nbAlerte = (clone $query)
+        ->whereRaw(
+            'quantite <= (SELECT seuil_alerte FROM produits WHERE id = stocks.produit_id)
+            AND quantite > 0'
+        )
+        ->count();
+
+    // Produits en rupture
+    $nbRupture = (clone $query)
+        ->where('quantite', '<=', 0)
+        ->count();
+
+    $stocks = $query->paginate(15)->withQueryString();
+
+    return view('rapports.stock', compact(
+        'stocks',
+        'boutiques',
+        'nbProduitsStock',
+        'valorisationHt',
+        'nbAlerte',
+        'nbRupture'
+    ));
+}
+    /**
+     * Export du rapport de stock en PDF.
+     */
+    public function exportStockPdf(Request $request)
     {
         $boutiqueId = $this->getBoutiqueId();
-        $boutiques = Boutique::where('statut', 'actif')->get();
-        $categories = Categorie::where('actif', true)->get();
 
         $query = \App\Models\Stock::query()
-            ->with(['produit.categorie', 'produit.marque', 'produit.unite', 'boutique'])
+            ->with(['produit', 'boutique'])
             ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
-            ->when($request->categorie_id, fn($q) => $q->whereHas('produit', fn($sq) => $sq->where('categorie_id', $request->categorie_id)))
-            ->when($request->search, fn($q) => $q->whereHas('produit', fn($sq) => $sq->where('nom', 'like', "%{$request->search}%")))
-            ->when($request->filtre === 'alerte', fn($q) => $q->whereRaw('quantite <= (SELECT seuil_alerte FROM produits WHERE id = stock.produit_id) AND quantite > 0'))
-            ->when($request->filtre === 'rupture', fn($q) => $q->where('quantite', '<=', 0))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $q->whereHas('produit', function ($sq) use ($request) {
+                    $sq->where('nom', 'like', '%' . $request->search . '%');
+                });
+            })
+            ->when($request->filtre === 'alerte', function ($q) {
+                $q->whereRaw(
+                    'quantite <= (SELECT seuil_alerte FROM produits WHERE id = stocks.produit_id)
+                    AND quantite > 0'
+                );
+            })
+            ->when($request->filtre === 'rupture', function ($q) {
+                $q->where('quantite', '<=', 0);
+            })
             ->latest('updated_at');
 
-        // Calculate totals on full query before pagination
-        $nbProduitsStock = (clone $query)->count();
-        $valorisationHt = (clone $query)->join('produits', 'stock.produit_id', '=', 'produits.id')
-            ->sumRaw('stock.quantite * produits.prix_achat');
-        $nbAlerte = (clone $query)->whereRaw('quantite <= (SELECT seuil_alerte FROM produits WHERE id = stock.produit_id) AND quantite > 0')->count();
-        $nbRupture = (clone $query)->where('quantite', '<=', 0)->count();
+        $stocks = $query->get();
 
-        $stocks = $query->paginate(15)->withQueryString();
+        $nbProduitsStock = $stocks->count();
 
-        return view('rapports.stock', compact('stocks', 'boutiques', 'categories', 'nbProduitsStock', 'valorisationHt', 'nbAlerte', 'nbRupture'));
+        $valorisationHt = $stocks->sum(function ($stock) {
+            return $stock->quantite * ($stock->produit->prix_achat ?? 0);
+        });
+
+        $nbAlerte = $stocks->filter(function ($stock) {
+            return $stock->quantite > 0
+                && $stock->quantite <= ($stock->produit->seuil_alerte ?? 0);
+        })->count();
+
+        $nbRupture = $stocks->filter(function ($stock) {
+            return $stock->quantite <= 0;
+        })->count();
+
+        return Pdf::view('rapports.pdf.stock', compact(
+            'stocks',
+            'nbProduitsStock',
+            'valorisationHt',
+            'nbAlerte',
+            'nbRupture'
+        ))
+            ->format('a4')
+            ->name('rapport-stock-' . now()->format('Y-m-d-His') . '.pdf')
+            ->download();
     }
 
     /**
@@ -154,29 +254,42 @@ class RapportController extends Controller
     /**
      * Expenses report.
      */
-    public function depenses(Request $request)
-    {
-        $boutiqueId = $this->getBoutiqueId();
-        $boutiques = Boutique::where('statut', 'actif')->get();
-        $categories = \App\Models\DepenseCategorie::where('actif', true)->get();
 
-        $query = Depense::query()
-            ->with(['categorie', 'boutique', 'utilisateur', 'modePaiement'])
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
-            ->when($request->date_debut, fn($q) => $q->whereDate('date_depense', '>=', $request->date_debut))
-            ->when($request->date_fin, fn($q) => $q->whereDate('date_depense', '<=', $request->date_fin))
-            ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id));
+/**
+ * Expenses report.
+ */
+public function depenses(Request $request)
+{
+    $boutiqueId = $this->getBoutiqueId();
 
-        $totalDepenses = (clone $query)->sum('montant_ttc');
-        $nbDepenses = (clone $query)->count();
-        $moyenneDepense = $nbDepenses > 0 ? $totalDepenses / $nbDepenses : 0;
+    $boutiques = Boutique::where('statut', 'actif')->get();
 
-        $depenses = $query->latest('date_depense')
-            ->paginate(15)
-            ->withQueryString();
+    $query = Depense::query()
+        ->with(['boutique', 'utilisateur'])
+        ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
+        ->when($request->date_debut, fn($q) => $q->whereDate('date_depense', '>=', $request->date_debut))
+        ->when($request->date_fin, fn($q) => $q->whereDate('date_depense', '<=', $request->date_fin));
 
-        return view('rapports.depenses', compact('depenses', 'boutiques', 'categories', 'totalDepenses', 'nbDepenses', 'moyenneDepense'));
-    }
+    $totalDepenses = (clone $query)->sum('montant');
+
+    $nbDepenses = (clone $query)->count();
+
+    $moyenneDepense = $nbDepenses > 0
+        ? $totalDepenses / $nbDepenses
+        : 0;
+
+    $depenses = $query->latest('date_depense')
+        ->paginate(15)
+        ->withQueryString();
+
+    return view('rapports.depenses', compact(
+        'depenses',
+        'boutiques',
+        'totalDepenses',
+        'nbDepenses',
+        'moyenneDepense'
+    ));
+}
 
     /**
      * Client credits report.
@@ -323,47 +436,114 @@ class RapportController extends Controller
         return view('rapports.fournisseurs', compact('fournisseurs', 'boutiques', 'totalFournisseurs', 'totalCommandes', 'totalAchatsHt', 'totalAchatsTtc'));
     }
 
+    
     /**
-     * Produits report.
-     */
-    public function produits(Request $request)
-    {
-        $boutiqueId = $this->getBoutiqueId();
-        $boutiques = Boutique::where('statut', 'actif')->get();
-        $categories = Categorie::where('actif', true)->get();
+ * Produits report.
+ */
+public function produits(Request $request)
+{
+    $boutiqueId = $this->getBoutiqueId();
 
-        $query = Produit::query()
-            ->with(['categorie', 'marque', 'unite', 'stocks' => fn($q) => $q->where('boutique_id', $boutiqueId)])
-            ->when($boutiqueId, fn($q) => $q->whereHas('stocks', fn($sq) => $sq->where('boutique_id', $boutiqueId)))
-            ->when($request->categorie_id, fn($q) => $q->where('categorie_id', $request->categorie_id))
-            ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%"))
-            ->withCount(['lignesVente as quantite_vendue' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
-                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))])
-            ->withSum(['lignesVente as ca_ht' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
-                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'total_ht')
-            ->withSum(['lignesVente as cout_total' => fn($q) => $q->when($request->date_debut, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)))
-                ->when($request->date_fin, fn($sq) => $sq->whereHas('vente', fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)))], 'prix_achat');
+    $boutiques = Boutique::where('statut', 'actif')->get();
 
-        // Totaux on full query
-        $totalProduits = (clone $query)->count();
-        $produitsVendus = (clone $query)->having('quantite_vendue', '>', 0)->count();
-        $produitsNonVendus = $totalProduits - $produitsVendus;
-        $margeMoyenne = $produitsVendus > 0 ? (clone $query)->having('quantite_vendue', '>', 0)->avg('marge_pourcent') : 0;
+    $query = Produit::query()
+        ->with([
+            'stocks' => fn($q) => $q->where('boutique_id', $boutiqueId)
+        ])
+        ->when($boutiqueId, fn($q) => $q->whereHas(
+            'stocks',
+            fn($sq) => $sq->where('boutique_id', $boutiqueId)
+        ))
+        ->when($request->filled('search'), function ($q) use ($request) {
+            $q->where('nom', 'like', '%' . $request->search . '%');
+        })
+        ->withSum([
+            'lignesVente as quantite_vendue' => fn($q) => $q
+                ->when($request->date_debut, fn($sq) => $sq->whereHas(
+                    'vente',
+                    fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)
+                ))
+                ->when($request->date_fin, fn($sq) => $sq->whereHas(
+                    'vente',
+                    fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)
+                ))
+        ], 'quantite')
+        ->withSum([
+            'lignesVente as ca_ht' => fn($q) => $q
+                ->when($request->date_debut, fn($sq) => $sq->whereHas(
+                    'vente',
+                    fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)
+                ))
+                ->when($request->date_fin, fn($sq) => $sq->whereHas(
+                    'vente',
+                    fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)
+                ))
+        ], 'total_ht')
+        ->withSum([
+            'lignesVente as cout_total' => fn($q) => $q
+                ->when($request->date_debut, fn($sq) => $sq->whereHas(
+                    'vente',
+                    fn($v) => $v->whereDate('date_vente', '>=', $request->date_debut)
+                ))
+                ->when($request->date_fin, fn($sq) => $sq->whereHas(
+                    'vente',
+                    fn($v) => $v->whereDate('date_vente', '<=', $request->date_fin)
+                ))
+        ], 'prix_unitaire_ht');
 
-        $produits = $query->paginate(15)
-            ->withQueryString();
+    // Récupération des produits pour calculer les statistiques
+    $produitsStats = (clone $query)->get();
 
-        // Calculer marge_pourcent pour chaque produit
-        $produits->getCollection()->transform(function ($produit) {
+    $totalProduits = $produitsStats->count();
+
+    $produitsVendus = $produitsStats->filter(function ($produit) {
+        return ($produit->quantite_vendue ?? 0) > 0;
+    })->count();
+
+    $produitsNonVendus = $totalProduits - $produitsVendus;
+
+    $marges = $produitsStats
+        ->filter(function ($produit) {
+            return ($produit->ca_ht ?? 0) > 0;
+        })
+        ->map(function ($produit) {
             $ca = $produit->ca_ht ?? 0;
-            $cout = $produit->cout_total ?? 0;
-            $produit->marge_euro = $ca - $cout;
-            $produit->marge_pourcent = $ca > 0 ? (($ca - $cout) / $ca) * 100 : 0;
-            return $produit;
+            $cout = ($produit->cout_total ?? 0) * ($produit->quantite_vendue ?? 0);
+
+            return (($ca - $cout) / $ca) * 100;
         });
 
-        return view('rapports.produits', compact('produits', 'boutiques', 'categories', 'totalProduits', 'produitsVendus', 'produitsNonVendus', 'margeMoyenne'));
-    }
+    $margeMoyenne = $marges->isNotEmpty()
+        ? $marges->avg()
+        : 0;
+
+    // Pagination
+    $produits = $query->paginate(15)->withQueryString();
+
+    // Calcul des marges pour chaque produit affiché
+    $produits->getCollection()->transform(function ($produit) {
+
+        $ca = $produit->ca_ht ?? 0;
+        $cout = ($produit->cout_total ?? 0) * ($produit->quantite_vendue ?? 0);
+
+        $produit->marge_euro = $ca - $cout;
+
+        $produit->marge_pourcent = $ca > 0
+            ? (($ca - $cout) / $ca) * 100
+            : 0;
+
+        return $produit;
+    });
+
+    return view('rapports.produits', compact(
+        'produits',
+        'boutiques',
+        'totalProduits',
+        'produitsVendus',
+        'produitsNonVendus',
+        'margeMoyenne'
+    ));
+}
 
     /**
      * Marges report.

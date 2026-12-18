@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Models\Entreprise;
 use App\Models\Boutique;
 use App\Models\Categorie;
 use App\Models\Marque;
@@ -28,7 +27,6 @@ class PagesSmokeTest extends TestCase
     use RefreshDatabase;
 
     protected $user;
-    protected $entreprise;
     protected $boutique;
     protected $categorie;
     protected $marque;
@@ -46,21 +44,11 @@ class PagesSmokeTest extends TestCase
         // Créer l'utilisateur
         $this->user = User::factory()->create();
 
-        // Créer une entreprise
-        $this->entreprise = Entreprise::create([
-            'nom' => 'Test Entreprise',
-            'sigle' => 'TE',
-            'adresse' => 'Adresse Test',
-            'telephone' => '123456789',
-            'email' => 'test@test.com',
-            'statut' => 'actif',
-        ]);
+       
 
         // Créer une boutique
         $this->boutique = Boutique::create([
-            'entreprise_id' => $this->entreprise->id,
             'nom' => 'Test Boutique',
-            'code' => 'TB01',
             'adresse' => 'Adresse Test',
             'telephone' => '123456789',
             'email' => 'test@test.com',
@@ -71,7 +59,7 @@ class PagesSmokeTest extends TestCase
         ]);
 
         // Assigner la boutique à l'utilisateur
-        $this->user->update(['boutique_id' => $this->boutique->id, 'entreprise_id' => $this->entreprise->id]);
+        $this->user->update(['boutique_id' => $this->boutique->id,]);
 
         // Créer les données de référence
         $this->categorie = Categorie::create([
@@ -170,7 +158,7 @@ class PagesSmokeTest extends TestCase
 
         // Authentifier l'utilisateur
         $this->actingAs($this->user);
-        session(['boutique_id' => $this->boutique->id, 'entreprise_id' => $this->entreprise->id]);
+        session(['boutique_id' => $this->boutique->id,]);
     }
 
     /**
@@ -194,32 +182,9 @@ class PagesSmokeTest extends TestCase
         $response->assertStatus(200);
     }
 
-    /**
-     * Test Entreprises
-     */
-    public function test_entreprises_index_page_loads(): void
-    {
-        $response = $this->get('/entreprises');
-        $response->assertStatus(200);
-    }
+   
 
-    public function test_entreprises_create_page_loads(): void
-    {
-        $response = $this->get('/entreprises/create');
-        $response->assertStatus(200);
-    }
-
-    public function test_entreprises_store(): void
-    {
-        $response = $this->post('/entreprises', [
-            'nom' => 'Nouvelle Entreprise',
-            'adresse' => 'Adresse Test',
-            'telephone' => '123456789',
-            'email' => 'test@test.com',
-            'statut' => 'actif',
-        ]);
-        $response->assertRedirect('/entreprises');
-    }
+   
 
     /**
      * Test Boutiques
@@ -239,7 +204,6 @@ class PagesSmokeTest extends TestCase
     public function test_boutiques_store(): void
     {
         $response = $this->post('/boutiques', [
-            'entreprise_id' => $this->entreprise->id,
             'nom' => 'Nouvelle Boutique',
             'adresse' => 'Adresse Test',
             'telephone' => '123456789',
@@ -731,11 +695,7 @@ class PagesSmokeTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_parametres_entreprise_page_loads(): void
-    {
-        $response = $this->get('/parametres/entreprise');
-        $response->assertStatus(200);
-    }
+    
 
     public function test_parametres_boutique_page_loads(): void
     {

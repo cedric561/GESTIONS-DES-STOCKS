@@ -176,7 +176,7 @@
                             </div>
                             <div class="text-right">
                                 <p class="font-semibold text-slate-900">{{ number_format($vente->total_ttc, 0, ',', ' ') }} FCFA</p>
-                                <p class="text-xs text-slate-500">{{ $vente->created_at->format('d/m H:i') }}</p>
+                                {{ \Carbon\Carbon::parse($vente->created_at)->format('d/m H:i') }}
                             </div>
                         </div>
                     @endforeach
@@ -184,37 +184,7 @@
             </div>
         </div>
 
-        {{-- Stock Alerts --}}
-        <div class="bg-white rounded-lg border border-slate-200 shadow-sm">
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-                <h2 class="text-lg font-semibold text-slate-900">Alertes stock</h2>
-                <a href="{{ route('stock.alertes') }}" class="text-sm text-blue-600 hover:text-blue-700">Voir tout</a>
-            </div>
-            <div class="divide-y divide-slate-200" id="stock-alertes">
-                @if($lowStockProducts->isEmpty())
-                    <div class="px-6 py-8 text-center text-slate-500">
-                        <svg class="mx-auto h-12 w-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                        </svg>
-                        <p class="mt-2">Aucune alerte stock</p>
-                    </div>
-                @else
-                    @foreach($lowStockProducts as $product)
-                        <div class="px-6 py-4 hover:bg-slate-50 transition-colors">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <p class="font-medium text-slate-900">{{ $product->nom }}</p>
-                                    <p class="text-sm text-slate-500">Seuil: {{ $product->seuil_alerte }} {{ $product->unite }}</p>
-                                </div>
-                                <span class="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-700">
-                                    {{ $product->quantite }} {{ $product->unite }}
-                                </span>
-                            </div>
-                        </div>
-                    @endforeach
-                @endif
-            </div>
-        </div>
+       
     </div>
 
     {{-- Credit & Cash Overview --}}

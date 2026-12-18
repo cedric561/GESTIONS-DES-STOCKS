@@ -45,22 +45,12 @@
                             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Email</dt>
                             <dd class="mt-1 text-sm text-gray-900">{{ $client->email ?? '—' }}</dd>
                         </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Code</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $client->code }}</dd>
-                        </div>
+                      
                         <div>
                             <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Type</dt>
                             <dd class="mt-1 text-sm text-gray-900">{{ $client->type ?? '—' }}</dd>
                         </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">RC</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $client->rc_numero ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">NIF</dt>
-                            <dd class="mt-1 text-sm text-gray-900">{{ $client->nif_numero ?? '—' }}</dd>
-                        </div>
+                        
                     </dl>
                 </div>
                 <div class="lg:col-span-2">

@@ -1,6 +1,6 @@
 /**
  * Paramètres Page Module
- * Handles settings, registries (categories, marques, unites, modes paiement, entreprises, boutiques)
+ * Handles settings, registries (categories, marques, unites, modes paiement,  boutiques)
  */
 
 const Parametres = {
@@ -19,13 +19,7 @@ const Parametres = {
             case 'parametres.index':
                 this.initDashboard();
                 break;
-            case 'parametres.entreprises.index':
-                this.initEntreprisesIndex();
-                break;
-            case 'parametres.entreprises.create':
-            case 'parametres.entreprises.edit':
-                this.initEntrepriseForm();
-                break;
+           
             case 'parametres.boutiques.index':
                 this.initBoutiquesIndex();
                 break;
@@ -112,7 +106,6 @@ const Parametres = {
      */
     getTypeLabel(type) {
         const labels = {
-            'entreprises': 'Entreprise',
             'boutiques': 'Boutique',
             'categories': 'Catégorie',
             'marques': 'Marque',
@@ -123,88 +116,7 @@ const Parametres = {
         return labels[type] || type;
     },
 
-    /**
-     * Initialize entreprises index
-     */
-    initEntreprisesIndex() {
-        const table = document.getElementById('entreprises-table');
-        if (!table) return;
 
-        // Row click
-        table.querySelectorAll('tbody tr[data-href]').forEach(row => {
-            row.style.cursor = 'pointer';
-            row.addEventListener('click', (e) => {
-                if (e.target.closest('a, button, .dropdown')) return;
-                window.location.href = row.dataset.href;
-            });
-        });
-
-        // Actions
-        table.querySelectorAll('[data-toggle-actif]').forEach(btn => {
-            btn.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                await this.toggleActif('entreprises', btn.dataset.toggleActif, btn.dataset.newActif === 'true');
-            });
-        });
-
-        table.querySelectorAll('[data-delete-entreprise]').forEach(btn => {
-            btn.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                const confirmed = await Confirm.show('Supprimer cette entreprise ?', 'Cette action est irréversible. Les boutiques associées seront aussi affectées.');
-                if (confirmed) await this.deleteEntity('entreprises', btn.dataset.deleteEntreprise);
-            });
-        });
-
-        // New entreprise
-        document.getElementById('new-entreprise')?.addEventListener('click', () => {
-            Modal.show({
-                title: 'Nouvelle Entreprise',
-                url: '/parametres/entreprises/create?modal=1',
-                size: 'lg',
-                onConfirm: () => window.location.reload(),
-            });
-        });
-    },
-
-    /**
-     * Initialize entreprise form
-     */
-    initEntrepriseForm() {
-        const form = document.getElementById('entreprise-form');
-        if (!form) return;
-
-        form.querySelector('input:not([type="hidden"])')?.focus();
-
-        // Phone formatting
-        const phoneInput = form.querySelector('[name="telephone"]');
-        if (phoneInput) {
-            phoneInput.addEventListener('input', (e) => {
-                e.target.value = Format.phone(e.target.value);
-            });
-        }
-
-        // Email validation
-        const emailInput = form.querySelector('[name="email"]');
-        if (emailInput) {
-            emailInput.addEventListener('blur', (e) => {
-                const value = e.target.value.trim();
-                if (value && !this.isValidEmail(value)) {
-                    e.target.setCustomValidity('Email invalide');
-                } else {
-                    e.target.setCustomValidity('');
-                }
-            });
-        }
-
-        // Logo preview
-        const logoInput = form.querySelector('[name="logo"]');
-        if (logoInput) {
-            logoInput.addEventListener('change', (e) => {
-                const file = e.target.files[0];
-                if (file) this.showImagePreview(form, file, 'logo-preview');
-            });
-        }
-    },
 
     /**
      * Initialize boutiques index
@@ -279,15 +191,7 @@ const Parametres = {
             });
         }
 
-        // Entreprise change - could load defaults
-        const entrepriseSelect = form.querySelector('[name="entreprise_id"]');
-        if (entrepriseSelect) {
-            entrepriseSelect.addEventListener('change', async (e) => {
-                if (e.target.value) {
-                    // Optionally fetch entreprise defaults
-                }
-            });
-        }
+       
     },
 
     /**

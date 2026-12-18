@@ -4,27 +4,21 @@ use App\Http\Controllers\BoutiqueController;
 use App\Http\Controllers\BoutiqueSwitchController;
 use App\Http\Controllers\MouvementCaisseController;
 use App\Http\Controllers\CaisseController;
-use App\Http\Controllers\CategorieController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\CreditClientController;
 use App\Http\Controllers\CreditFournisseurController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\DepenseCategorieController;
 use App\Http\Controllers\DepenseController;
-use App\Http\Controllers\EntrepriseController;
 use App\Http\Controllers\FournisseurController;
-use App\Http\Controllers\MarqueController;
 use App\Http\Controllers\ModePaiementController;
-use App\Http\Controllers\MouvementStockController;
 use App\Http\Controllers\ParametreController;
 use App\Http\Controllers\ProduitController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RapportController;
 use App\Http\Controllers\ReapprovisionnementController;
 use App\Http\Controllers\SessionCaisseController;
-use App\Http\Controllers\StockController;
-use App\Http\Controllers\UniteController;
 use App\Http\Controllers\VenteController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 // Redirection de la racine vers le tableau de bord
@@ -47,20 +41,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/activity', [DashboardController::class, 'activity'])->name('dashboard.activity');
     });
 
-    // ============================================
-    // ENTREPRISES
-    // ============================================
-    Route::prefix('entreprises')->name('entreprises.')->group(function () {
-        Route::get('/', [EntrepriseController::class, 'index'])->name('index');
-        Route::get('/create', [EntrepriseController::class, 'create'])->name('create');
-        Route::post('/', [EntrepriseController::class, 'store'])->name('store');
-        Route::get('/{entreprise}', [EntrepriseController::class, 'show'])->name('show');
-        Route::get('/{entreprise}/edit', [EntrepriseController::class, 'edit'])->name('edit');
-        Route::put('/{entreprise}', [EntrepriseController::class, 'update'])->name('update');
-        Route::delete('/{entreprise}', [EntrepriseController::class, 'destroy'])->name('destroy');
-        Route::post('/{entreprise}/activate', [EntrepriseController::class, 'activate'])->name('activate');
-        Route::post('/{entreprise}/deactivate', [EntrepriseController::class, 'deactivate'])->name('deactivate');
-    });
+
 
     // ============================================
     // BOUTIQUES
@@ -96,36 +77,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{vente}/dupliquer', [VenteController::class, 'dupliquer'])->name('dupliquer');
         Route::post('/{vente}/paiement', [VenteController::class, 'addPaiement'])->name('paiement.store');
         Route::delete('/{vente}/paiement/{paiement}', [VenteController::class, 'removePaiement'])->name('paiement.destroy');
-    });
-
-    // ============================================
-    // STOCK
-    // ============================================
-    Route::prefix('stock')->name('stock.')->group(function () {
-        Route::get('/', [StockController::class, 'index'])->name('index');
-        Route::get('/alertes', [StockController::class, 'alertes'])->name('alertes');
-
-        // Mouvements
-        Route::get('/mouvements', [MouvementStockController::class, 'index'])->name('mouvements.index');
-        Route::get('/mouvements/create', [MouvementStockController::class, 'create'])->name('mouvements.create');
-        Route::post('/mouvements', [MouvementStockController::class, 'store'])->name('mouvements.store');
-        Route::get('/mouvements/{mouvement}', [MouvementStockController::class, 'show'])->name('mouvements.show');
-
-        // Inventaire
-        Route::get('/inventaire', [StockController::class, 'inventaire'])->name('inventaire');
-        Route::post('/inventaire', [StockController::class, 'validerInventaire'])->name('inventaire.valider');
-
-        // Transferts
-        Route::get('/transferts', [StockController::class, 'transferts'])->name('transferts');
-        Route::get('/transferts/create', [StockController::class, 'createTransfert'])->name('transferts.create');
-        Route::post('/transferts', [StockController::class, 'storeTransfert'])->name('transferts.store');
-        Route::get('/transferts/{transfert}', [StockController::class, 'showTransfert'])->name('transferts.show');
-        Route::get('/transferts/{transfert}/edit', [StockController::class, 'editTransfert'])->name('transferts.edit');
-        Route::put('/transferts/{transfert}', [StockController::class, 'updateTransfert'])->name('transferts.update');
-        Route::delete('/transferts/{transfert}', [StockController::class, 'destroyTransfert'])->name('transferts.destroy');
-        Route::post('/transferts/{transfert}/expedier', [StockController::class, 'expedierTransfert'])->name('transferts.expedier');
-        Route::post('/transferts/{transfert}/recevoir', [StockController::class, 'recevoirTransfert'])->name('transferts.recevoir');
-        Route::post('/transferts/{transfert}/annuler', [StockController::class, 'annulerTransfert'])->name('transferts.annuler');
     });
 
     // ============================================
@@ -165,6 +116,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('caisse')->name('caisse.')->group(function () {
         Route::get('/', [CaisseController::class, 'index'])->name('index');
         Route::get('/rapport-journalier', [CaisseController::class, 'rapportJournalier'])->name('rapport-journalier');
+                // Gestion des caisses
+        Route::get('/create', [CaisseController::class, 'create'])->name('create');
+        Route::post('/', [CaisseController::class, 'store'])->name('store');
 
         // Mouvements
         Route::get('/sessions', [SessionCaisseController::class, 'index'])->name('sessions.index');
@@ -191,14 +145,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // DÉPENSES
     // ============================================
     Route::prefix('depenses')->name('depenses.')->group(function () {
-        // Catégories (avant /{depense})
-        Route::get('/categories', [DepenseCategorieController::class, 'index'])->name('categories.index');
-        Route::get('/categories/create', [DepenseCategorieController::class, 'create'])->name('categories.create');
-        Route::post('/categories', [DepenseCategorieController::class, 'store'])->name('categories.store');
-        Route::get('/categories/{categorie}', [DepenseCategorieController::class, 'show'])->name('categories.show');
-        Route::get('/categories/{categorie}/edit', [DepenseCategorieController::class, 'edit'])->name('categories.edit');
-        Route::put('/categories/{categorie}', [DepenseCategorieController::class, 'update'])->name('categories.update');
-        Route::delete('/categories/{categorie}', [DepenseCategorieController::class, 'destroy'])->name('categories.destroy');
 
         // Dépenses
         Route::get('/', [DepenseController::class, 'index'])->name('index');
@@ -212,23 +158,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{depense}/rejeter', [DepenseController::class, 'rejeter'])->name('rejeter');
     });
 
-    // ============================================
-    // CRÉDIT CLIENT
-    // ============================================
-    Route::prefix('credits-client')->name('credits-client.')->group(function () {
-        Route::get('/', [CreditClientController::class, 'index'])->name('index');
-        Route::get('/create', [CreditClientController::class, 'create'])->name('create');
-        Route::post('/', [CreditClientController::class, 'store'])->name('store');
-        Route::get('/echances', [CreditClientController::class, 'echances'])->name('echances');
-        Route::get('/relances', [CreditClientController::class, 'relances'])->name('relances');
-        Route::get('/{credit}', [CreditClientController::class, 'show'])->name('show');
-        Route::get('/{credit}/edit', [CreditClientController::class, 'edit'])->name('edit');
-        Route::put('/{credit}', [CreditClientController::class, 'update'])->name('update');
-        Route::delete('/{credit}', [CreditClientController::class, 'destroy'])->name('destroy');
-        Route::post('/{credit}/paiement', [CreditClientController::class, 'addPaiement'])->name('paiement.store');
-        Route::delete('/{credit}/paiement/{paiement}', [CreditClientController::class, 'removePaiement'])->name('paiement.destroy');
-        Route::post('/{credit}/lettrer', [CreditClientController::class, 'lettrer'])->name('lettrer');
-    });
+
+// ========================================
+// CRÉDIT CLIENT
+// ========================================
+Route::prefix('credits-client')->name('credits-client.')->group(function () {
+    Route::get('/', [CreditClientController::class, 'index'])->name('index');
+    Route::get('/create', [CreditClientController::class, 'create'])->name('create');
+    Route::post('/', [CreditClientController::class, 'store'])->name('store');
+    Route::get('/echances', [CreditClientController::class, 'echances'])->name('echances');
+    Route::get('/relances', [CreditClientController::class, 'relances'])->name('relances');
+
+    Route::get('/{creditClient}', [CreditClientController::class, 'show'])->name('show');
+    Route::get('/{creditClient}/edit', [CreditClientController::class, 'edit'])->name('edit');
+    Route::put('/{creditClient}', [CreditClientController::class, 'update'])->name('update');
+    Route::delete('/{creditClient}', [CreditClientController::class, 'destroy'])->name('destroy');
+
+    Route::post('/{creditClient}/paiement', [CreditClientController::class, 'addPaiement'])->name('paiement.store');
+    Route::delete('/{creditClient}/paiement/{paiement}', [CreditClientController::class, 'removePaiement'])->name('paiement.destroy');
+
+    Route::post('/{creditClient}/lettrer', [CreditClientController::class, 'lettrer'])->name('lettrer');
+});
 
     // ============================================
     // CRÉDIT FOURNISSEUR
@@ -298,47 +248,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{produit}/mouvements', [ProduitController::class, 'mouvements'])->name('mouvements');
     });
 
-    // ============================================
-    // CATÉGORIES
-    // ============================================
-    Route::prefix('categories')->name('categories.')->group(function () {
-        Route::get('/', [CategorieController::class, 'index'])->name('index');
-        Route::get('/create', [CategorieController::class, 'create'])->name('create');
-        Route::post('/', [CategorieController::class, 'store'])->name('store');
-        Route::get('/{categorie}', [CategorieController::class, 'show'])->name('show');
-        Route::get('/{categorie}/edit', [CategorieController::class, 'edit'])->name('edit');
-        Route::put('/{categorie}', [CategorieController::class, 'update'])->name('update');
-        Route::delete('/{categorie}', [CategorieController::class, 'destroy'])->name('destroy');
-        Route::post('/{categorie}/toggle-actif', [CategorieController::class, 'toggleActif'])->name('toggle-actif');
-    });
 
-    // ============================================
-    // MARQUES
-    // ============================================
-    Route::prefix('marques')->name('marques.')->group(function () {
-        Route::get('/', [MarqueController::class, 'index'])->name('index');
-        Route::get('/create', [MarqueController::class, 'create'])->name('create');
-        Route::post('/', [MarqueController::class, 'store'])->name('store');
-        Route::get('/{marque}', [MarqueController::class, 'show'])->name('show');
-        Route::get('/{marque}/edit', [MarqueController::class, 'edit'])->name('edit');
-        Route::put('/{marque}', [MarqueController::class, 'update'])->name('update');
-        Route::delete('/{marque}', [MarqueController::class, 'destroy'])->name('destroy');
-        Route::post('/{marque}/toggle-actif', [MarqueController::class, 'toggleActif'])->name('toggle-actif');
-    });
 
-    // ============================================
-    // UNITÉS
-    // ============================================
-    Route::prefix('unites')->name('unites.')->group(function () {
-        Route::get('/', [UniteController::class, 'index'])->name('index');
-        Route::get('/create', [UniteController::class, 'create'])->name('create');
-        Route::post('/', [UniteController::class, 'store'])->name('store');
-        Route::get('/{unite}', [UniteController::class, 'show'])->name('show');
-        Route::get('/{unite}/edit', [UniteController::class, 'edit'])->name('edit');
-        Route::put('/{unite}', [UniteController::class, 'update'])->name('update');
-        Route::delete('/{unite}', [UniteController::class, 'destroy'])->name('destroy');
-        Route::post('/{unite}/toggle-actif', [UniteController::class, 'toggleActif'])->name('toggle-actif');
-    });
+
+
+
 
     // ============================================
     // MODES DE PAIEMENT
@@ -361,6 +275,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [RapportController::class, 'index'])->name('index');
         Route::get('/ventes', [RapportController::class, 'ventes'])->name('ventes');
         Route::get('/stock', [RapportController::class, 'stock'])->name('stock');
+        Route::get('/stock/pdf', [RapportController::class, 'exportStockPdf'])
+    ->name('stock.pdf');
         Route::get('/caisse', [RapportController::class, 'caisse'])->name('caisse');
         Route::get('/depenses', [RapportController::class, 'depenses'])->name('depenses');
         Route::get('/credits-client', [RapportController::class, 'creditsClient'])->name('credits-client');
@@ -380,12 +296,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ============================================
     Route::prefix('parametres')->name('parametres.')->group(function () {
         Route::get('/', [ParametreController::class, 'index'])->name('index');
+        Route::get('/apparence', [ParametreController::class, 'apparence'])
+        ->name('apparence');
+
+        Route::put('/apparence', [ParametreController::class, 'updateApparence'])
+        ->name('apparence.update');
 
         // Configuration
         Route::get('/general', [ParametreController::class, 'general'])->name('general');
         Route::put('/general', [ParametreController::class, 'updateGeneral'])->name('general.update');
-        Route::get('/entreprise', [ParametreController::class, 'entreprise'])->name('entreprise');
-        Route::put('/entreprise', [ParametreController::class, 'updateEntreprise'])->name('entreprise.update');
+
         Route::get('/boutique', [ParametreController::class, 'boutique'])->name('boutique');
         Route::put('/boutique', [ParametreController::class, 'updateBoutique'])->name('boutique.update');
         Route::get('/tva', [ParametreController::class, 'tva'])->name('tva');
@@ -432,12 +352,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/produits/search', [ProduitController::class, 'search'])->name('produits.search');
         Route::get('/clients/search', [ClientController::class, 'search'])->name('clients.search');
         Route::get('/fournisseurs/search', [FournisseurController::class, 'search'])->name('fournisseurs.search');
-        Route::get('/categories/search', [CategorieController::class, 'search'])->name('categories.search');
 
-        // Vérification du stock
-        Route::get('/stock/check/{produit}/{boutique}', [StockController::class, 'checkDisponibilite'])->name('stock.check');
 
-        // Widgets du tableau de bord
         Route::get('/dashboard/widgets', [DashboardController::class, 'widgets'])->name('dashboard.widgets');
 
         // Notifications
@@ -446,7 +362,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Statistiques rapides
         Route::get('/stats/ventes', [VenteController::class, 'quickStats'])->name('stats.ventes');
-        Route::get('/stats/stock', [StockController::class, 'quickStats'])->name('stats.stock');
         Route::get('/stats/caisse', [CaisseController::class, 'quickStats'])->name('stats.caisse');
     });
+
+
+
+   Route::middleware(['auth'])->group(function () {
+    Route::resource('stocks', StockController::class);
+});
+
 });

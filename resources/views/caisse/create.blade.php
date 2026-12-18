@@ -20,7 +20,7 @@
     <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
         <form method="POST" action="{{ route('caisse.store') }}" class="p-6 space-y-6">
             @csrf
-
+{{--
             <div>
                 <label for="boutique_id" class="block text-sm font-medium text-gray-700">Boutique <span class="text-red-500">*</span></label>
                 <select name="boutique_id" id="boutique_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" required>
@@ -34,7 +34,7 @@
                 @error('boutique_id')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
-            </div>
+            </div> --}}
 
             <div>
                 <label for="nom" class="block text-sm font-medium text-gray-700">Nom <span class="text-red-500">*</span></label>

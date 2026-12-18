@@ -29,7 +29,7 @@
                 <select name="tri" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     <option value="quantite" {{ request('tri') == 'quantite' ? 'selected' : '' }}>Quantité vendue</option>
                     <option value="ca" {{ request('tri') == 'ca' ? 'selected' : '' }}>Chiffre d'affaires</option>
-                    <option value="marge" {{ request('tri') == 'marge' ? 'selected' : '' }}>Marge €</option>
+                    <option value="marge" {{ request('tri') == 'marge' ? 'selected' : '' }}>Marge CFA</option>
                     <option value="marge_pct" {{ request('tri') == 'marge_pct' ? 'selected' : '' }}>Marge %</option>
                     <option value="stock" {{ request('tri') == 'stock' ? 'selected' : '' }}>Stock actuel</option>
                 </select>
@@ -70,10 +70,9 @@
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rang</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Produit</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Catégorie</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Qté vendue</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">CA HT</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Marge €</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Marge CFA</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Marge %</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Stock</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Rupture</th>
@@ -86,7 +85,6 @@
                             <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold">{{ $index + 1 }}</span>
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-900 font-medium">{{ $produit->nom }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-500">{{ $produit->categorie?->nom ?? '-' }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ $produit->quantite_vendue ?? 0 }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($produit->ca_ht ?? 0, 2, ',', ' ') }} €</td>
                         <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($produit->marge_euro ?? 0, 2, ',', ' ') }} €</td>

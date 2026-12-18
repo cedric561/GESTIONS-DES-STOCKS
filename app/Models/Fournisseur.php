@@ -12,8 +12,8 @@ class Fournisseur extends Model
     protected $table = 'fournisseurs';
 
     protected $fillable = [
-        'boutique_id', 'nom', 'code', 'adresse', 'ville', 'code_postal', 'telephone', 'telefa', 'email',
-        'contact_nom', 'rc_numero', 'nif_numero', 'rib', 'banque',
+        'boutique_id', 'nom',  'adresse', 'ville', 'telephone',  'email',
+        
         'encours_max', 'statut'
     ];
 
@@ -22,10 +22,7 @@ class Fournisseur extends Model
         'statut' => 'string',
     ];
 
-    public function boutique()
-    {
-        return $this->belongsTo(Boutique::class);
-    }
+  
 
     public function bonsCommande()
     {
@@ -41,4 +38,5 @@ class Fournisseur extends Model
     {
         return $this->hasMany(CreditFournisseur::class);
     }
+
 }

@@ -3,110 +3,152 @@
 @section('title', 'Nouveau fournisseur')
 
 @section('content')
-<div class="p-6 lg:p-8">
-    {{-- Page Header --}}
-    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+    {{-- Header de page --}}
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Nouveau fournisseur</h1>
-            <p class="mt-1 text-sm text-gray-600">Ajouter un fournisseur</p>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Nouveau fournisseur</h1>
+            <p class="mt-1 text-sm text-gray-600">Renseignez les informations du fournisseur à ajouter</p>
         </div>
-        <a href="{{ route('fournisseurs.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+
+        <a href="{{ route('fournisseurs.index') }}"
+           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
             </svg>
-            Retour
+            Retour à la liste
         </a>
     </div>
 
-    {{-- Form --}}
-    <form id="fournisseur-form" method="POST" action="{{ route('fournisseurs.store') }}" class="bg-white rounded-lg border border-gray-200 shadow-sm max-w-3xl mx-auto">
+    {{-- Formulaire --}}
+    <form id="fournisseur-form" method="POST" action="{{ route('fournisseurs.store') }}" class="space-y-6">
         @csrf
-        <div class="p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Informations</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="nom" class="block text-sm font-medium text-gray-700 mb-1">Nom <span class="text-red-500">*</span></label>
-                    <input type="text" id="nom" name="nom" value="{{ old('nom') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
-                    @error('nom')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
+
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+
+            {{-- Section 1 : Informations principales --}}
+            <div class="p-6 sm:p-8">
+                <div class="mb-6">
+                    <h2 class="text-base font-semibold text-gray-900">Informations principales</h2>
+                    <p class="mt-1 text-sm text-gray-500">Champs obligatoires marqués d’un astérisque</p>
                 </div>
-                <div>
-                    <label for="telephone" class="block text-sm font-medium text-gray-700 mb-1">Téléphone <span class="text-red-500">*</span></label>
-                    <input type="tel" id="telephone" name="telephone" value="{{ old('telephone') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm" required>
-                    @error('telephone')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                    <input type="email" id="email" name="email" value="{{ old('email') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                    @error('email')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                    {{-- Nom --}}
+                    <div class="sm:col-span-1">
+                        <label for="nom" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Nom du fournisseur <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text"
+                               id="nom"
+                               name="nom"
+                               value="{{ old('nom') }}"
+                               required
+                               autocomplete="organization"
+                               class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400
+                                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow"
+                               placeholder="Ex : Société ABC">
+                        @error('nom')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Téléphone --}}
+                    <div class="sm:col-span-1">
+                        <label for="telephone" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Téléphone <span class="text-red-500">*</span>
+                        </label>
+                        <input type="tel"
+                               id="telephone"
+                               name="telephone"
+                               value="{{ old('telephone') }}"
+                               required
+                               autocomplete="tel"
+                               class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400
+                                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow"
+                               placeholder="Ex : +225 07 00 00 00 00">
+                        @error('telephone')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Email --}}
+                    <div class="sm:col-span-2">
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Adresse e-mail
+                        </label>
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               value="{{ old('email') }}"
+                               autocomplete="email"
+                               class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400
+                                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow"
+                               placeholder="contact@fournisseur.com">
+                        @error('email')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="p-6 border-t border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Coordonnées</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="adresse" class="block text-sm font-medium text-gray-700 mb-1">Adresse</label>
-                    <textarea id="adresse" name="adresse" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">{{ old('adresse') }}</textarea>
-                    @error('adresse')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
+            {{-- Section 2 : Coordonnées --}}
+            <div class="p-6 sm:p-8 border-t border-gray-100 bg-gray-50/50">
+                <div class="mb-6">
+                    <h2 class="text-base font-semibold text-gray-900">Coordonnées</h2>
+                    <p class="mt-1 text-sm text-gray-500">Adresse physique du fournisseur</p>
                 </div>
-                <div>
-                    <label for="ville" class="block text-sm font-medium text-gray-700 mb-1">Ville</label>
-                    <input type="text" id="ville" name="ville" value="{{ old('ville') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                    @error('ville')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="code_postal" class="block text-sm font-medium text-gray-700 mb-1">Code postal</label>
-                    <input type="text" id="code_postal" name="code_postal" value="{{ old('code_postal') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                    @error('code_postal')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                    {{-- Adresse --}}
+                    <div class="sm:col-span-2">
+                        <label for="adresse" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Adresse complète
+                        </label>
+                        <textarea id="adresse"
+                                  name="adresse"
+                                  rows="3"
+                                  class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400
+                                         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow resize-none"
+                                  placeholder="Rue, quartier, immeuble...">{{ old('adresse') }}</textarea>
+                        @error('adresse')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Ville --}}
+                    <div class="sm:col-span-1">
+                        <label for="ville" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Ville
+                        </label>
+                        <input type="text"
+                               id="ville"
+                               name="ville"
+                               value="{{ old('ville') }}"
+                               class="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400
+                                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow"
+                               placeholder="Ex : Abidjan">
+                        @error('ville')
+                            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="p-6 border-t border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Paramètres</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="telefa" class="block text-sm font-medium text-gray-700 mb-1">Téléfax</label>
-                    <input type="tel" id="telefa" name="telefa" value="{{ old('telefa') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                    @error('telefa')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="statut" class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
-                    <select id="statut" name="statut" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
-                        <option value="actif" {{ old('statut', 'actif') == 'actif' ? 'selected' : '' }}>Actif</option>
-                        <option value="inactif" {{ old('statut') == 'inactif' ? 'selected' : '' }}>Inactif</option>
-                    </select>
-                    @error('statut')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
+            {{-- Actions --}}
+            <div class="px-6 sm:px-8 py-5 bg-white border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+                <a href="{{ route('fournisseurs.index') }}"
+                   class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Annuler
+                </a>
+
+                <button type="submit"
+                        class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors shadow-sm">
+                    Enregistrer le fournisseur
+                </button>
             </div>
-        </div>
-
-        <div class="p-6 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
-            <a href="{{ route('fournisseurs.index') }}" class="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
-                Annuler
-            </a>
-            <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
-                Enregistrer
-            </button>
         </div>
     </form>
 </div>
 @endsection
-
