@@ -38,8 +38,19 @@ class StoreProduitRequest extends FormRequest
 
    public function rules(): array
 {
+    // dd(
+    //     $this->input('boutique_id'),
+    //     \App\Models\Boutique::where('id', $this->input('boutique_id'))
+    //         ->where('statut', 'actif')
+    //         ->exists()
+    // );
     return [
-        'boutique_id' => ['required', 'exists:boutiques,id'],
+        'boutique_id' => [
+            'required',
+            'integer',
+            \Illuminate\Validation\Rule::exists('boutiques', 'id')
+                ->where('statut', 'actif'),
+        ],
         'nom' => ['required', 'string', 'max:255'],
         'reference' => ['nullable', 'string', 'max:100'],
         'description' => ['nullable', 'string'],
@@ -60,16 +71,13 @@ class StoreProduitRequest extends FormRequest
 
 protected function prepareForValidation(): void
 {
-    $boutiqueId = $this->input('boutique_id')
-        ?: session('boutique_id')
-        ?: $this->user()?->boutique_id
-        ?: \App\Models\Boutique::value('id');
+    
 
     $tva = $this->input('tva_taux') ?? 18;
     $prixVente = (float) ($this->input('prix_vente') ?? 0);
 
     $this->merge([
-        'boutique_id' => $boutiqueId,
+        
         'tva_taux' => $tva,
         'prix_achat' => $this->input('prix_achat') ?? 0,
         'seuil_alerte' => $this->input('seuil_alerte') ?? 5,

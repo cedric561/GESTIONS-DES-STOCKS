@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Fournisseur;
 
 class Boutique extends Model
 {
@@ -64,10 +65,7 @@ class Boutique extends Model
         return $this->hasMany(Client::class);
     }
 
-    public function fournisseurs()
-    {
-        return $this->hasMany(Fournisseur::class);
-    }
+   
 
     public function creditsClients()
     {
@@ -83,4 +81,9 @@ class Boutique extends Model
     {
         return $this->hasMany(BonCommande::class);
     }
+    public function fournisseurs()
+{
+    return $this->belongsToMany(Fournisseur::class)
+        ->withTimestamps();
+}
 }

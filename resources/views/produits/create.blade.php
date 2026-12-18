@@ -49,6 +49,40 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                     {{-- Nom --}}
+                    {{-- Sélection de la boutique --}}
+                    <div class="sm:col-span-2">
+                        <label for="boutique_id"
+                            class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Boutique
+                            <span class="text-red-500">*</span>
+                        </label>
+
+                        <select
+                            id="boutique_id"
+                            name="boutique_id"
+                            required
+                            class="block w-full rounded-lg border border-gray-300
+                                px-3.5 py-2.5 text-sm text-gray-900
+                                focus:outline-none focus:ring-2 focus:ring-blue-500
+                                @error('boutique_id') border-red-500 @enderror">
+
+                            <option value="">-- Sélectionner une boutique --</option>
+
+                            @foreach($boutiques as $boutique)
+                                <option value="{{ $boutique->id }}"
+                                    {{ old('boutique_id') == $boutique->id ? 'selected' : '' }}>
+                                    {{ $boutique->nom }}
+                                </option>
+                            @endforeach
+
+                        </select>
+
+                        @error('boutique_id')
+                            <p class="mt-1.5 text-sm text-red-600">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
                     <div>
                         <label for="nom" class="block text-sm font-medium text-gray-700 mb-1.5">
                             Nom du produit <span class="text-red-500">*</span>

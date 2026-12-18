@@ -176,7 +176,7 @@
                             </div>
                             <div class="text-right">
                                 <p class="font-semibold text-slate-900">{{ number_format($vente->total_ttc, 0, ',', ' ') }} FCFA</p>
-                                <p class="text-xs text-slate-500">{{ $vente->created_at->format('d/m H:i') }}</p>
+                                {{ \Carbon\Carbon::parse($vente->created_at)->format('d/m H:i') }}
                             </div>
                         </div>
                     @endforeach

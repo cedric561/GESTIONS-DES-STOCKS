@@ -2,27 +2,44 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Boutique;
+use App\Models\Client;
+use App\Models\CreditClient;
+use App\Models\Produit;
+use App\Models\Stock;
 use App\Models\Vente;
-use App\Http\Requests\StoreVenteRequest;
-use App\Http\Requests\UpdateVenteRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class VenteController extends Controller
 {
-    /**
-     * Display a listing of ventes.
-     */
     public function index(Request $request)
     {
-        $boutiqueId = $this->getBoutiqueId();
+        $boutiqueId = session('boutique_id');
 
         $ventes = Vente::query()
-            ->with(['boutique', 'client', 'utilisateur', 'lignes.produit'])
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
-            ->when($request->search, fn($q) => $q->where('numero', 'like', "%{$request->search}%"))
-            ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
-            ->when($request->date_debut, fn($q) => $q->whereDate('date_vente', '>=', $request->date_debut))
-            ->when($request->date_fin, fn($q) => $q->whereDate('date_vente', '<=', $request->date_fin))
+            ->with([
+                'boutique',
+                'client',
+                'utilisateur',
+                'lignes.produit',
+                'paiements'
+            ])
+            ->when($boutiqueId, function ($query) use ($boutiqueId) {
+                $query->where('boutique_id', $boutiqueId);
+            })
+            ->when($request->search, function ($query) use ($request) {
+                $query->where('numero', 'like', "%{$request->search}%");
+            })
+            ->when($request->statut, function ($query) use ($request) {
+                $query->where('statut', $request->statut);
+            })
+            ->when($request->date_debut, function ($query) use ($request) {
+                $query->whereDate('date_vente', '>=', $request->date_debut);
+            })
+            ->when($request->date_fin, function ($query) use ($request) {
+                $query->whereDate('date_vente', '<=', $request->date_fin);
+            })
             ->latest('date_vente')
             ->paginate(15)
             ->withQueryString();
@@ -30,210 +47,305 @@ class VenteController extends Controller
         return view('ventes.index', compact('ventes'));
     }
 
-    /**
-     * Show the form for creating a new vente.
-     */
     public function create()
     {
-        $boutiques = \App\Models\Boutique::where('statut', 'actif')->get();
+        $boutiques = Boutique::where('statut', 'actif')
+            ->orderBy('nom')
+            ->get();
 
-        // Récupérer les produits actifs
-        $produits = \App\Models\Produit::where('actif', true)->get();
+        $produits = Produit::where('actif', true)
+            ->with('stocks')
+            ->orderBy('nom')
+            ->get();
 
         return view('ventes.create', compact('boutiques', 'produits'));
     }
 
-   
-     /**
-     * Store a newly created vente.
+    /**
+     * Enregistre une vente, met à jour le stock,
+     * enregistre le paiement et crée éventuellement un crédit client.
      */
     public function store(Request $request)
     {
-        $boutiqueId = $request->input('boutique_id');
-        $userId = auth()->id();
-
-        // --- GESTION AUTOMATIQUE DU CLIENT PAR LE NOM ---
-        $clientNom = trim($request->input('client_nom'));
-        $clientTelephone = $request->input('client_telephone');
-
-        $client = \App\Models\Client::where('boutique_id', $boutiqueId)
-            ->where('nom', 'like', $clientNom)
-            ->first();
-
-        if (!$client) {
-            $parts = explode(' ', $clientNom, 2);
-            $nom = $parts[0];
-            $prenom = $parts[1] ?? null;
-
-            $client = \App\Models\Client::create([
-                'boutique_id' => $boutiqueId,
-                'nom' => $nom,
-                'prenom' => $prenom,
-                'telephone' => $clientTelephone,
-                'statut' => 'actif',
-            ]);
-        }
-
-         // Calculer les totaux à partir des lignes postées
-        $lignes = $request->input('lignes', []);
-        $totalHt = 0;
-        $totalTva = 0;
-
-        foreach ($lignes as $ligneData) {
-            if (empty($ligneData['produit_id'])) continue;
-
-            $produit = \App\Models\Produit::find($ligneData['produit_id']);
-            $qty = (float) ($ligneData['quantite'] ?? 0);
-
-            // Récupérer le vrai prix unitaire depuis la base de données ou le formulaire
-            $prixUnitaire = $produit ? (float) $produit->prix_vente : (float) ($ligneData['prix_unitaire_ht'] ?? 0);
-            $tvaTaux = $produit ? (float) ($produit->tva_taux ?? 0) : 0;
-
-            $ligneHt = $qty * $prixUnitaire;
-            $ligneTva = $ligneHt * ($tvaTaux / 100);
-
-            $totalHt += $ligneHt;
-            $totalTva += $ligneTva;
-        }
-
-        $totalTtc = $totalHt + $totalTva;
-
-        // Créer la vente avec les exacts noms de colonnes de votre migration
-        $vente = \App\Models\Vente::create([
-            'boutique_id' => $boutiqueId,
-            'client_id' => $client->id,
-            'caisse_session_id' => null,
-            'user_id' => $userId,
-            'numero' => 'VENTE-' . now()->format('Ymd-His') . '-' . str_pad(mt_rand(1000, 9999), 4, '0', STR_PAD_LEFT),
-            'date_vente' => now(),
-            'statut' => 'validee',
-            'total_ht' => $totalHt,
-            'total_tva' => $totalTva,
-            'total_ttc' => $totalTtc,
-            'remise' => 0,
-            'montant_paye' => $totalTtc,
-            'montant_du' => 0,
-            'mode_paiement' => $request->input('mode_paiement', 'especes'),
+        $data = $request->validate([
+            'boutique_id'          => ['required', 'integer', 'exists:boutiques,id'],
+            'client_nom'           => ['required', 'string', 'max:255'],
+            'client_telephone'     => ['nullable', 'string', 'max:30'],
+            'mode_paiement'        => ['required', 'in:especes,mobile_money,carte_bancaire,virement,cheque'],
+            'montant_recu'         => ['required', 'numeric', 'min:0'],
+            'lignes'               => ['required', 'array', 'min:1'],
+            'lignes.*.produit_id'  => ['required', 'integer', 'exists:produits,id'],
+            'lignes.*.quantite'    => ['required', 'numeric', 'min:0.001'],
+        ], [
+            'lignes.required'     => 'Ajoutez au moins un produit à la vente.',
+            'lignes.min'          => 'Ajoutez au moins un produit à la vente.',
+            'client_nom.required' => 'Le nom du client est obligatoire.',
         ]);
 
-        // Ajouter les lignes de produits et décrémenter le stock
-        foreach ($lignes as $ligneData) {
-            if (empty($ligneData['produit_id'])) continue;
+        $boutiqueId = (int) $data['boutique_id'];
+        $montantRecu = (float) $data['montant_recu'];
 
-            $produit = \App\Models\Produit::find($ligneData['produit_id']);
-            $qty = (float) $ligneData['quantite'];
-            $prixUnitaire = $produit ? (float) $produit->prix_vente : (float) $ligneData['prix_unitaire_ht'];
-            $tvaTaux = $produit ? (float) ($produit->tva_taux ?? 0) : 0;
+        try {
+            DB::transaction(function () use ($data, $boutiqueId, $montantRecu) {
 
-            // Décrémenter le stock
-            if ($produit && ($produit->gerez_stock ?? true)) {
-                $produit->decrement('stock_disponible', $qty);
-            }
+                // --- Client ---
+                $clientNom = trim($data['client_nom']);
+                $parts = explode(' ', $clientNom, 2);
 
-            $totalHtLigne = $qty * $prixUnitaire;
-            $totalTvaLigne = $totalHtLigne * ($tvaTaux / 100);
-            $totalLigne = $totalHtLigne + $totalTvaLigne;
+                $client = Client::firstOrCreate(
+                    [
+                        'boutique_id' => $boutiqueId,
+                        'nom'         => $parts[0],
+                        'prenom'      => $parts[1] ?? null,
+                    ],
+                    [
+                        'telephone' => $data['client_telephone'] ?? null,
+                        'statut'    => 'actif',
+                    ]
+                );
 
-            $vente->lignes()->create([
-                'produit_id' => $produit->id,
-                'quantite' => $qty,
-                'prix_unitaire_ht' => $prixUnitaire,
-                'tva_taux' => $tvaTaux,
-                'remise' => 0,
-                'total_ht' => $totalHtLigne,
-                'total_tva' => $totalTvaLigne,
-                'total_ligne' => $totalLigne,
-            ]);
+                // --- Préparer les lignes et contrôler le stock ---
+                $lignesPreparees = [];
+                $totalHt = 0;
+                $totalTva = 0;
+
+                foreach ($data['lignes'] as $ligneData) {
+
+                    $produit = Produit::where('boutique_id', $boutiqueId)
+                        ->where('actif', true)
+                        ->find($ligneData['produit_id']);
+
+                    if (!$produit) {
+                        throw new \RuntimeException(
+                            'Un produit sélectionné n\'appartient pas à cette boutique.'
+                        );
+                    }
+
+                    $qty = (float) $ligneData['quantite'];
+
+                    if ($produit->gerez_stock && !$produit->est_service) {
+
+                        $stock = Stock::where('boutique_id', $boutiqueId)
+                            ->where('produit_id', $produit->id)
+                            ->lockForUpdate()
+                            ->first();
+
+                        $disponible = $stock
+                            ? (float) $stock->quantite - (float) $stock->quantite_reservee
+                            : 0;
+
+                        if (!$stock || $disponible < $qty) {
+                            throw new \RuntimeException(
+                                "Stock insuffisant pour « {$produit->nom} » (disponible : "
+                                . rtrim(rtrim(number_format($disponible, 3, '.', ''), '0'), '.') . ")."
+                            );
+                        }
+
+                        $stock->decrement('quantite', $qty);
+                    }
+
+                    // Le prix vient toujours de la base de données.
+                    $prixUnitaire = (float) $produit->prix_vente;
+                    $tvaTaux = (float) ($produit->tva_taux ?? 0);
+
+                    $ligneHt = $qty * $prixUnitaire;
+                    $ligneTva = $ligneHt * ($tvaTaux / 100);
+
+                    $totalHt += $ligneHt;
+                    $totalTva += $ligneTva;
+
+                    $lignesPreparees[] = [
+                        'produit_id'       => $produit->id,
+                        'quantite'         => $qty,
+                        'prix_unitaire_ht' => $prixUnitaire,
+                        'tva_taux'         => $tvaTaux,
+                        'remise'           => 0,
+                        'total_ht'         => $ligneHt,
+                        'total_tva'        => $ligneTva,
+                        'total_ligne'      => $ligneHt + $ligneTva,
+                    ];
+                }
+
+                // --- Calcul des montants ---
+                $totalTtc = $totalHt + $totalTva;
+
+                // Montant réellement encaissé.
+                $montantPaye = min($montantRecu, $totalTtc);
+
+                // Montant restant dû par le client.
+                $montantDu = max(0, $totalTtc - $montantPaye);
+
+                // Monnaie à rendre si le client a donné plus que le total.
+                $monnaieARendre = max(0, $montantRecu - $totalTtc);
+
+                // --- Création de la vente ---
+                $vente = Vente::create([
+                    'boutique_id'       => $boutiqueId,
+                    'client_id'         => $client->id,
+                    'caisse_session_id' => null,
+                    'user_id'           => auth()->id(),
+                    'numero'            => 'VENTE-' . now()->format('Ymd-His') . '-' . str_pad(mt_rand(1000, 9999), 4, '0', STR_PAD_LEFT),
+                    'date_vente'        => now(),
+                    'statut'            => 'validee',
+                    'total_ht'          => $totalHt,
+                    'total_tva'         => $totalTva,
+                    'total_ttc'         => $totalTtc,
+                    'remise'            => 0,
+                    'montant_paye'      => $montantPaye,
+                    'montant_du'        => $montantDu,
+                    'mode_paiement'     => $data['mode_paiement'],
+                ]);
+
+                // --- Enregistrement des lignes de vente ---
+                foreach ($lignesPreparees as $ligne) {
+                    $vente->lignes()->create($ligne);
+                }
+
+                // --- Enregistrement du paiement réel ---
+                if ($montantPaye > 0) {
+                    $vente->paiements()->create([
+                        'mode'          => $data['mode_paiement'],
+                        'montant'       => $montantPaye,
+                        'date_paiement' => now(),
+                        'user_id'       => auth()->id(),
+                    ]);
+                }
+
+                // --- Création automatique du crédit client ---
+                if ($montantDu > 0) {
+                    CreditClient::create([
+                        'boutique_id'     => $boutiqueId,
+                        'client_id'       => $client->id,
+                        'vente_id'        => $vente->id,
+                        'montant_initial' => $montantDu,
+                        'montant_restant' => $montantDu,
+                        'date_echeance'   => null,
+                        'statut'          => 'en_cours',
+                        'notes'           => 'Crédit généré automatiquement depuis la vente ' . $vente->numero,
+                    ]);
+                }
+            });
+
+        } catch (\RuntimeException $e) {
+            return back()
+                ->withInput()
+                ->withErrors(['lignes' => $e->getMessage()]);
         }
 
-        // Enregistrer le paiement dans la table paiements_vente
-        if ($request->filled('mode_paiement')) {
-            $vente->paiements()->create([
-                'mode' => $request->input('mode_paiement'),
-                'montant' => $totalTtc,
-                'date_paiement' => now(),
-                'user_id' => auth()->id(),
-            ]);
-        }
-
-        return redirect()->route('ventes.index')->with('success', 'Vente créée et client enregistré avec succès.');
+        return redirect()
+            ->route('ventes.index')
+            ->with('success', 'Vente enregistrée et stock mis à jour avec succès.');
     }
 
-    /**
-     * Display the specified vente.
-     */
     public function show(Vente $vente)
     {
-        $vente->load(['boutique', 'client', 'utilisateur', 'lignes.produit', 'paiements']);
+        $vente->load([
+            'boutique',
+            'client',
+            'utilisateur',
+            'lignes.produit',
+            'paiements'
+        ]);
+
         return view('ventes.show', compact('vente'));
     }
 
-    /**
-     * Show the form for editing the specified vente.
-     */
     public function edit(Vente $vente)
     {
         if (!in_array($vente->statut, ['brouillon', 'en_attente'])) {
-            return redirect()->route('ventes.show', $vente)->with('error', 'Cette vente ne peut plus être modifiée.');
+            return redirect()
+                ->route('ventes.show', $vente)
+                ->with('error', 'Cette vente ne peut plus être modifiée.');
         }
+
         return view('ventes.edit', compact('vente'));
     }
 
-    /**
-     * Update the specified vente.
-     */
     public function update(Request $request, Vente $vente)
     {
-        return redirect()->route('ventes.show', $vente)->with('success', 'Vente mise à jour avec succès.');
+        return redirect()
+            ->route('ventes.show', $vente)
+            ->with('success', 'Vente mise à jour avec succès.');
     }
 
-    /**
-     * Remove the specified vente.
-     */
     public function destroy(Vente $vente)
     {
         if (!in_array($vente->statut, ['brouillon', 'en_attente'])) {
-            return redirect()->route('ventes.index')->with('error', 'Cette vente ne peut pas être supprimée.');
+            return redirect()
+                ->route('ventes.index')
+                ->with('error', 'Cette vente ne peut pas être supprimée.');
         }
+
         $vente->delete();
-        return redirect()->route('ventes.index')->with('success', 'Vente supprimée avec succès.');
+
+        return redirect()
+            ->route('ventes.index')
+            ->with('success', 'Vente supprimée avec succès.');
     }
 
-    /**
-     * Validate a vente (change statut to validee).
-     */
     public function valider(Vente $vente)
     {
         if ($vente->statut !== 'en_attente') {
-            return redirect()->route('ventes.show', $vente)->with('error', 'Seules les ventes en attente peuvent être validées.');
+            return redirect()
+                ->route('ventes.show', $vente)
+                ->with('error', 'Seules les ventes en attente peuvent être validées.');
         }
-        $vente->update(['statut' => 'validee', 'date_validation' => now()]);
-        return redirect()->route('ventes.show', $vente)->with('success', 'Vente validée avec succès.');
+
+        $vente->update([
+            'statut' => 'validee',
+            'date_validation' => now()
+        ]);
+
+        return redirect()
+            ->route('ventes.show', $vente)
+            ->with('success', 'Vente validée avec succès.');
     }
 
     /**
-     * Cancel a vente.
+     * Annule une vente et remet les quantités en stock.
      */
     public function annuler(Vente $vente)
     {
-        if (!in_array($vente->statut, ['brouillon', 'en_attente'])) {
-            return redirect()->route('ventes.show', $vente)->with('error', 'Cette vente ne peut pas être annulée.');
+        if (!in_array($vente->statut, ['brouillon', 'en_attente', 'validee'])) {
+            return redirect()
+                ->route('ventes.show', $vente)
+                ->with('error', 'Cette vente ne peut pas être annulée.');
         }
 
-        foreach ($vente->lignes as $ligne) {
-            $produit = $ligne->produit;
-            if ($produit) {
-                $produit->increment('stock_disponible', $ligne->quantite);
+        DB::transaction(function () use ($vente) {
+
+            $vente->load('lignes.produit');
+
+            foreach ($vente->lignes as $ligne) {
+
+                $produit = $ligne->produit;
+
+                if ($produit && $produit->gerez_stock && !$produit->est_service) {
+
+                    $stock = Stock::firstOrCreate(
+                        [
+                            'boutique_id' => $vente->boutique_id,
+                            'produit_id'  => $produit->id,
+                        ],
+                        [
+                            'quantite'          => 0,
+                            'quantite_reservee' => 0,
+                            'prix_moyen_achat'  => $produit->prix_achat,
+                        ]
+                    );
+
+                    $stock->increment('quantite', $ligne->quantite);
+                }
             }
-        }
 
-        $vente->update(['statut' => 'annulee']);
-        return redirect()->route('ventes.index')->with('success', 'Vente annulée avec succès.');
+            $vente->update(['statut' => 'annulee']);
+        });
+
+        return redirect()
+            ->route('ventes.index')
+            ->with('success', 'Vente annulée et stock remis à jour.');
     }
 
-    /**
-     * Print invoice for vente.
-     */
     public function imprimer(Vente $vente)
     {
         return view('ventes.print', compact('vente'));
@@ -244,7 +356,7 @@ class VenteController extends Controller
         $id = session('boutique_id') ?: auth()->user()?->boutique_id;
 
         if (!$id) {
-            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
+            $fallbackBoutique = Boutique::where('statut', 'actif')->first();
             $id = $fallbackBoutique?->id;
         }
 

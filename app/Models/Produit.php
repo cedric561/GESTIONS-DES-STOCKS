@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
 
 class Produit extends Model
@@ -36,10 +37,8 @@ class Produit extends Model
 
    
 
-    public function stocks()
-    {
-        return $this->hasMany(Stock::class);
-    }
+
+
 
     public function stockPourBoutique($boutiqueId)
     {
@@ -60,6 +59,21 @@ class Produit extends Model
     {
         return $this->hasMany(BonCommandeLigne::class);
     }
+    // app/Models/Produit.php
+        public function stocks()
+        {
+            return $this->hasMany(Stock::class);
+        }
 
-   
+        // Stock disponible dans la boutique du produit (quantité - réservée)
+        public function getStockDisponibleAttribute(): float
+        {
+            $stock = $this->stocks->firstWhere('boutique_id', $this->boutique_id);
+
+            return $stock
+                ? max(0, (float) $stock->quantite - (float) $stock->quantite_reservee)
+                : 0;
+        }
+
+
 }

@@ -4,23 +4,31 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreFournisseurRequest;
 use App\Http\Requests\UpdateFournisseurRequest;
-use Illuminate\Http\Request;
 use App\Models\Fournisseur;
+use Illuminate\Http\Request;
 
 class FournisseurController extends Controller
 {
     /**
-     * Display a listing of suppliers.
+     * Afficher tous les fournisseurs.
      */
     public function index(Request $request)
     {
-        $boutiqueId = $this->getBoutiqueId();
-
         $fournisseurs = Fournisseur::query()
-            ->with(['boutique', 'credits' => fn($q) => $q->where('statut', '!=', 'solde')])
-            ->when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
-            ->when($request->search, fn($q) => $q->where('nom', 'like', "%{$request->search}%")->orWhere('telephone', 'like', "%{$request->search}%")->orWhere('email', 'like', "%{$request->search}%"))
-            ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
+            ->withCount('bonsCommande')
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = $request->search;
+
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('nom', 'like', "%{$search}%")
+                        ->orWhere('contact_nom', 'like', "%{$search}%")
+                        ->orWhere('telephone', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->filled('statut'), function ($q) use ($request) {
+                $q->where('statut', $request->statut);
+            })
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -29,18 +37,7 @@ class FournisseurController extends Controller
     }
 
     /**
-     * Store a newly created supplier.
-     */
-    public function store(StoreFournisseurRequest $request)
-    {
-        $data = $request->validated();
-        Fournisseur::create($data);
-
-        return redirect()->route('fournisseurs.index')->with('success', 'Fournisseur créé avec succès.');
-    }
-
-    /**
-     * Show the form for creating a new supplier.
+     * Formulaire de création.
      */
     public function create()
     {
@@ -48,16 +45,32 @@ class FournisseurController extends Controller
     }
 
     /**
-     * Display the specified supplier.
+     * Enregistrer un fournisseur.
+     */
+    public function store(StoreFournisseurRequest $request)
+    {
+        Fournisseur::create($request->validated());
+
+        return redirect()
+            ->route('fournisseurs.index')
+            ->with('success', 'Fournisseur enregistré avec succès.');
+    }
+
+    /**
+     * Afficher un fournisseur.
      */
     public function show(Fournisseur $fournisseur)
     {
-        $fournisseur->load(['boutique', 'bonsCommande', 'credits' => fn($q) => $q->with('paiements')->latest()]);
+        $fournisseur->load([
+            'bonsCommande',
+            'credits' => fn ($q) => $q->with('paiements')->latest(),
+        ]);
+
         return view('fournisseurs.show', compact('fournisseur'));
     }
 
     /**
-     * Show the form for editing the specified supplier.
+     * Formulaire de modification.
      */
     public function edit(Fournisseur $fournisseur)
     {
@@ -65,51 +78,64 @@ class FournisseurController extends Controller
     }
 
     /**
-     * Update the specified supplier.
+     * Modifier un fournisseur.
      */
-    public function update(UpdateFournisseurRequest $request, Fournisseur $fournisseur)
-    {
+    public function update(
+        UpdateFournisseurRequest $request,
+        Fournisseur $fournisseur
+    ) {
         $fournisseur->update($request->validated());
 
-        return redirect()->route('fournisseurs.show', $fournisseur)->with('success', 'Fournisseur mis à jour avec succès.');
+        return redirect()
+            ->route('fournisseurs.show', $fournisseur)
+            ->with('success', 'Fournisseur mis à jour avec succès.');
     }
 
     /**
-     * Remove the specified supplier.
+     * Supprimer un fournisseur.
      */
     public function destroy(Fournisseur $fournisseur)
     {
+        if ($fournisseur->bonsCommande()->exists()) {
+            return redirect()
+                ->route('fournisseurs.index')
+                ->with('error', 'Impossible de supprimer ce fournisseur : il possède déjà des bons de commande.');
+        }
+
         $fournisseur->delete();
-        return redirect()->route('fournisseurs.index')->with('success', 'Fournisseur supprimé avec succès.');
+
+        return redirect()
+            ->route('fournisseurs.index')
+            ->with('success', 'Fournisseur supprimé avec succès.');
     }
 
     /**
-     * Search suppliers for AJAX autocomplete.
+     * Recherche AJAX des fournisseurs.
      */
     public function search(Request $request)
     {
-        $boutiqueId = $this->getBoutiqueId();
+        $fournisseurs = Fournisseur::query()
+            ->where('statut', 'actif')
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $search = $request->q;
 
-        $fournisseurs = Fournisseur::when($boutiqueId, fn($q) => $q->where('boutique_id', $boutiqueId))
-            ->where('actif', true)
-            ->when($request->q, fn($q) => $q->where('nom', 'like', "%{$request->q}%")
-                ->orWhere('telephone', 'like', "%{$request->q}%")
-                ->orWhere('email', 'like', "%{$request->q}%"))
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('nom', 'like', "%{$search}%")
+                        ->orWhere('telephone', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('nom')
             ->limit(10)
-            ->get(['id', 'nom', 'telephone', 'email', 'adresse', 'plafond_credit']);
+            ->get([
+                'id',
+                'nom',
+                'telephone',
+                'email',
+                'adresse',
+                'encours_max'
+            ]);
 
         return response()->json($fournisseurs);
-    }
-
-    private function getBoutiqueId(): ?int
-    {
-        $id = session('boutique_id') ?: auth()->user()?->boutique_id;
-
-        if (!$id) {
-            $fallbackBoutique = \App\Models\Boutique::where('statut', 'actif')->first();
-            $id = $fallbackBoutique?->id;
-        }
-
-        return $id ? (int) $id : null;
     }
 }

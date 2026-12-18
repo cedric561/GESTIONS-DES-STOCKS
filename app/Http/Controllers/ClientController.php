@@ -10,52 +10,42 @@ use App\Models\Boutique;
 
 class ClientController extends Controller
 {
-    /**
-     * Afficher la liste des clients.
-     */
     public function index(Request $request)
-    {
-        $boutiqueId = $this->getBoutiqueId();
+{
+    $clients = Client::query()
+        ->with([
+            'boutique',
+            'credits' => function ($query) {
+                $query->where('statut', '!=', 'solde');
+            }
+        ])
 
-        $clients = Client::query()
-            ->with([
-                'boutique',
-                'credits' => function ($query) {
-                    $query->where('statut', '!=', 'solde');
-                }
-            ])
+        // Recherche
+        ->when($request->filled('recherche'), function ($query) use ($request) {
 
-            // Filtrage par boutique
-            ->when($boutiqueId, function ($query) use ($boutiqueId) {
-                $query->where('boutique_id', $boutiqueId);
-            })
+            $recherche = $request->recherche;
 
-            // Recherche
-            ->when($request->filled('recherche'), function ($query) use ($request) {
+            $query->where(function ($q) use ($recherche) {
 
-                $recherche = $request->recherche;
+                $q->where('nom', 'like', "%{$recherche}%")
+                    ->orWhere('prenom', 'like', "%{$recherche}%")
+                    ->orWhere('telephone', 'like', "%{$recherche}%")
+                    ->orWhere('email', 'like', "%{$recherche}%");
 
-                $query->where(function ($q) use ($recherche) {
+            });
+        })
 
-                    $q->where('nom', 'like', "%{$recherche}%")
-                        ->orWhere('prenom', 'like', "%{$recherche}%")
-                        ->orWhere('telephone', 'like', "%{$recherche}%")
-                        ->orWhere('email', 'like', "%{$recherche}%");
+        // Filtrage par statut
+        ->when($request->filled('statut'), function ($query) use ($request) {
+            $query->where('statut', $request->statut);
+        })
 
-                });
-            })
+        ->latest()
+        ->paginate(15)
+        ->withQueryString();
 
-            // Filtrage par statut
-            ->when($request->filled('statut'), function ($query) use ($request) {
-                $query->where('statut', $request->statut);
-            })
-
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
-
-        return view('clients.index', compact('clients'));
-    }
+    return view('clients.index', compact('clients'));
+}
 
 
     /**

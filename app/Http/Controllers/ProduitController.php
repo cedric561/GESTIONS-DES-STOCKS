@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreProduitRequest;
 use App\Http\Requests\UpdateProduitRequest;
+use App\Models\Stock;
+use Illuminate\Support\Facades\DB;
 use App\Models\Produit;
 
 
@@ -13,27 +15,30 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ProduitController extends Controller
 {
-   public function index(Request $request)
+    public function index(Request $request)
 {
-    $boutiqueId = $this->getBoutiqueId();
+    // null = Toutes les boutiques
+    $boutiqueId = session('boutique_id');
 
     $produits = Produit::query()
-        ->with(['stocks.boutique'])
+        ->with(['boutique', 'stocks.boutique'])
 
+        // Filtrer uniquement si une boutique est sélectionnée
         ->when($boutiqueId, function ($query) use ($boutiqueId) {
             $query->where('boutique_id', $boutiqueId);
         })
 
+        // Recherche
         ->when($request->filled('search'), function ($query) use ($request) {
             $search = $request->search;
 
             $query->where(function ($q) use ($search) {
                 $q->where('nom', 'like', "%{$search}%")
-                    ->orWhere('reference', 'like', "%{$search}%")
-                    ;
+                  ->orWhere('reference', 'like', "%{$search}%");
             });
         })
 
+        // Filtre du statut
         ->when($request->filled('statut'), function ($query) use ($request) {
             $query->where('actif', $request->statut === 'actif');
         })
@@ -48,29 +53,77 @@ class ProduitController extends Controller
     /**
      * Show the form for creating a new product.
      */
-   public function create()
+  public function create()
 {
-    $boutiqueId = $this->getBoutiqueId();
+    $boutiques = \App\Models\Boutique::where('statut', 'actif')
+        ->orderBy('nom')
+        ->get();
 
-    return view('produits.create', compact('boutiqueId'));
+    return view('produits.create', compact('boutiques'));
 }
 
-    /**
-     * Store a newly created product.
-     */
+    // /**
+    //  * Store a newly created product.
+    //  */
+    // public function store(StoreProduitRequest $request)
+    // {
+    //     $data = $request->validated();
+
+    //     // Handle image upload
+    //     if ($request->hasFile('image')) {
+    //         $data['image'] = $request->file('image')->store('produits', 'public');
+    //     }
+
+    //     Produit::create($data);
+
+    //     return redirect()->route('produits.index')->with('success', 'Produit créé avec succès.');
+    // }
+
     public function store(StoreProduitRequest $request)
-    {
-        $data = $request->validated();
+{
+    try {
+        DB::transaction(function () use ($request) {
 
-        // Handle image upload
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('produits', 'public');
-        }
+            $data = $request->validated();
 
-        Produit::create($data);
+            // Récupérer la quantité initiale
+            $quantiteInitiale = $data['stock_disponible'] ?? 0;
 
-        return redirect()->route('produits.index')->with('success', 'Produit créé avec succès.');
+            // Retirer la quantité des données du produit
+            unset($data['stock_disponible']);
+
+            // Gestion de l'image
+            if ($request->hasFile('image')) {
+                $data['image'] = $request->file('image')
+                    ->store('produits', 'public');
+            }
+
+            // Création du produit
+            $produit = Produit::create($data);
+
+            // Création automatique du stock physique
+            if ($produit->gerez_stock && !$produit->est_service) {
+                Stock::create([
+                    'boutique_id' => $produit->boutique_id,
+                    'produit_id' => $produit->id,
+                    'quantite' => $quantiteInitiale,
+                    'quantite_reservee' => 0,
+                    'prix_moyen_achat' => $produit->prix_achat,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('produits.index')
+            ->with('success', 'Produit créé avec succès.');
+
+    } catch (\Throwable $e) {
+
+        return back()
+            ->withInput()
+            ->with('error', 'Une erreur est survenue lors de la création du produit : ' . $e->getMessage());
     }
+}
 
     /**
      * Display the specified product.

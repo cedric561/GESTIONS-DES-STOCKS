@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Caisse;
 use App\Models\CaisseSession;
+use Illuminate\Validation\Rule;
 
 class SessionCaisseController extends Controller
 {
@@ -12,64 +13,117 @@ class SessionCaisseController extends Controller
      * Display a listing of cash register sessions.
      */
     public function index(Request $request)
-    {
-        $caisses = Caisse::query()
-            ->when($request->boutique_id, fn($q) => $q->where('boutique_id', $request->boutique_id))
-            ->latest()
-            ->get();
+{
+    $boutiqueId = session('boutique_id');
 
-        $sessions = CaisseSession::query()
-            ->with(['caisse', 'utilisateur', 'mouvements'])
-            ->when($request->caisse_id, fn($q) => $q->where('caisse_id', $request->caisse_id))
-            ->when($request->statut, fn($q) => $q->where('statut', $request->statut))
-            ->when($request->date_debut, fn($q) => $q->whereDate('date_ouverture', '>=', $request->date_debut))
-            ->when($request->date_fin, fn($q) => $q->whereDate('date_ouverture', '<=', $request->date_fin))
-            ->latest('date_ouverture')
-            ->paginate(15)
-            ->withQueryString();
-
-        return view('sessions-caisse.index', compact('sessions', 'caisses'));
+    if (!$boutiqueId) {
+        return redirect()->route('caisse.index')
+            ->with('error', 'Veuillez sélectionner une boutique.');
     }
+
+    // Caisses de la boutique active
+    $caisses = Caisse::query()
+        ->where('boutique_id', $boutiqueId)
+        ->latest()
+        ->get();
+
+    // Sessions appartenant uniquement à la boutique active
+    $sessions = CaisseSession::query()
+        ->with(['caisse', 'utilisateur', 'mouvements'])
+        ->whereHas('caisse', function ($query) use ($boutiqueId) {
+            $query->where('boutique_id', $boutiqueId);
+        })
+        ->when($request->filled('caisse_id'), function ($query) use ($request) {
+            $query->where('caisse_id', $request->caisse_id);
+        })
+        ->when($request->filled('statut'), function ($query) use ($request) {
+            $query->where('statut', $request->statut);
+        })
+        ->when($request->filled('date_debut'), function ($query) use ($request) {
+            $query->whereDate('date_ouverture', '>=', $request->date_debut);
+        })
+        ->when($request->filled('date_fin'), function ($query) use ($request) {
+            $query->whereDate('date_ouverture', '<=', $request->date_fin);
+        })
+        ->latest('date_ouverture')
+        ->paginate(15)
+        ->withQueryString();
+
+    return view('sessions-caisse.index', compact('sessions', 'caisses'));
+}
 
     /**
      * Show the form for creating a new session (select caisse).
      */
-    public function create()
-    {
-        $caisses = Caisse::where('actif', true)->latest()->get();
-        return view('sessions-caisse.create', compact('caisses'));
+   public function create()
+{
+    $boutiqueId = session('boutique_id');
+
+    if (!$boutiqueId) {
+        return redirect()->route('caisse.index')
+            ->with('error', 'Veuillez sélectionner une boutique.');
     }
+
+    $caisses = Caisse::query()
+        ->where('boutique_id', $boutiqueId)
+        ->where('actif', true)
+        ->whereDoesntHave('sessions', function ($query) {
+            $query->where('statut', 'ouverte');
+        })
+        ->orderBy('nom')
+        ->get();
+
+    return view('sessions-caisse.create', compact('caisses'));
+}
 
     /**
      * Store a newly created session (open caisse).
      */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'caisse_id' => 'required|exists:caisses,id',
-            'montant_ouverture' => 'required|numeric|min:0',
-            'observations' => 'nullable|string',
-        ]);
+  public function store(Request $request)
+{
+    $boutiqueId = session('boutique_id');
 
-        $caisse = Caisse::findOrFail($validated['caisse_id']);
-
-        // Vérifier qu'il n'y a pas déjà une session ouverte
-        $sessionOuverte = $caisse->sessions()->where('statut', 'ouverte')->first();
-        if ($sessionOuverte) {
-            return back()->with('error', 'Une session est déjà ouverte pour cette caisse.')->withInput();
-        }
-
-        CaisseSession::create([
-            'caisse_id' => $caisse->id,
-            'user_id' => auth()->id(),
-            'montant_ouverture' => $validated['montant_ouverture'],
-            'date_ouverture' => now(),
-            'statut' => 'ouverte',
-            'observations' => $validated['observations'] ?? null,
-        ]);
-
-        return redirect()->route('caisse.show', $caisse)->with('success', 'Caisse ouverte avec succès.');
+    if (!$boutiqueId) {
+        return redirect()->route('caisse.index')
+            ->with('error', 'Veuillez sélectionner une boutique.');
     }
+
+    $validated = $request->validate([
+        'caisse_id' => [
+            'required',
+            Rule::exists('caisses', 'id')
+                ->where('boutique_id', $boutiqueId)
+                ->where('actif', true),
+        ],
+        'montant_ouverture' => 'required|numeric|min:0',
+        'observations' => 'nullable|string',
+    ]);
+
+    $caisse = Caisse::where('boutique_id', $boutiqueId)
+        ->findOrFail($validated['caisse_id']);
+
+    $sessionOuverte = $caisse->sessions()
+        ->where('statut', 'ouverte')
+        ->exists();
+
+    if ($sessionOuverte) {
+        return back()
+            ->with('error', 'Une session est déjà ouverte pour cette caisse.')
+            ->withInput();
+    }
+
+    CaisseSession::create([
+        'caisse_id' => $caisse->id,
+        'user_id' => auth()->id(),
+        'montant_ouverture' => $validated['montant_ouverture'],
+        'date_ouverture' => now(),
+        'statut' => 'ouverte',
+        'observations' => $validated['observations'] ?? null,
+    ]);
+
+    return redirect()->route('caisse.show', $caisse)
+        ->with('success', 'Caisse ouverte avec succès.');
+}
 
     /**
      * Display the specified session.

@@ -12,9 +12,17 @@ class Depense extends Model
     protected $table = 'depenses';
 
     protected $fillable = [
-        'boutique_id', 'caisse_session_id', 'user_id', 'numero', 'date_depense',
-        'categorie_id', 'categorie', 'libelle', 'montant', 'mode_paiement',
-        'reference', 'statut', 'notes'
+        'boutique_id',
+        'caisse_session_id',
+        'user_id',
+        'numero',
+        'date_depense',
+        'libelle',
+        'montant',
+        'mode_paiement',
+        'reference',
+        'statut',
+        'notes',
     ];
 
     protected $casts = [
@@ -22,23 +30,27 @@ class Depense extends Model
         'montant' => 'decimal:2',
     ];
 
+    /**
+     * Boutique associée à la dépense.
+     */
     public function boutique()
     {
         return $this->belongsTo(Boutique::class);
     }
 
+    /**
+     * Session de caisse associée à la dépense.
+     */
     public function caisseSession()
     {
-        return $this->belongsTo(CaisseSession::class);
+        return $this->belongsTo(CaisseSession::class, 'caisse_session_id');
     }
 
+    /**
+     * Utilisateur ayant enregistré la dépense.
+     */
     public function utilisateur()
     {
         return $this->belongsTo(User::class, 'user_id');
     }
-
-    public function depenseCategorie()
-    {
-        return $this->belongsTo(DepenseCategorie::class, 'categorie_id');
     }
-}

@@ -25,7 +25,7 @@
 
 @php
     $variants = [
-        'primary' => 'bg-blue-600 hover:bg-blue-700 text-white border border-transparent focus:ring-blue-500',
+        'primary' => 'btn-primary text-white border border-transparent focus:ring-2',
         'secondary' => 'bg-gray-100 hover:bg-gray-200 text-gray-900 border border-gray-300 focus:ring-gray-500',
         'danger' => 'bg-red-600 hover:bg-red-700 text-white border border-transparent focus:ring-red-500',
         'ghost' => 'bg-transparent hover:bg-gray-100 text-gray-700 border border-transparent focus:ring-gray-500',

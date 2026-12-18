@@ -87,8 +87,8 @@
                         <td class="px-4 py-3 text-sm text-gray-900">{{ $vente->numero }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900">{{ $vente->client->nom ?? 'Client divers' }}</td>
                         <td class="px-4 py-3 text-sm text-gray-900">{{ $vente->boutique->nom ?? '-' }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($vente->total_ht, 2, ',', ' ') }} €</td>
-                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($vente->total_ttc, 2, ',', ' ') }} €</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($vente->total_ht, 2, ',', ' ') }} fcfa</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 text-right">{{ number_format($vente->total_ttc, 2, ',', ' ') }} fcfa</td>
                         <td class="px-4 py-3">
                             <span class="px-2 py-1 text-xs rounded-full {{ $vente->statut === 'validee' ? 'bg-green-100 text-green-800' : ($vente->statut === 'annulee' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
                                 {{ ucfirst($vente->statut) }}

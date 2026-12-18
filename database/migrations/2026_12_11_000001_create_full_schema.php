@@ -83,7 +83,6 @@ return new class extends Migration
         // Fournisseurs
         Schema::create('fournisseurs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('boutique_id')->constrained()->cascadeOnDelete();
             $table->string('nom');
             $table->text('adresse')->nullable();
             $table->string('telephone')->nullable();

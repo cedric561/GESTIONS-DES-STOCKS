@@ -50,7 +50,7 @@ const Depenses = {
         // Filters
         const filterForm = document.getElementById('filter-form');
         if (filterForm) {
-            ['categorie_id', 'mode_paiement_id', 'boutique_id', 'date_from', 'date_to', 'statut'].forEach(name => {
+            ['categorie_id', 'date_debut', 'date_fin'].forEach(name => {
                 const input = filterForm.querySelector(`[name="${name}"]`);
                 input?.addEventListener('change', () => filterForm.submit());
             });
@@ -93,95 +93,79 @@ const Depenses = {
     /**
      * Initialize expense form
      */
-    initForm() {
-        const form = document.getElementById('depense-form');
-        if (!form) return;
+   initForm() {
+    const form = document.getElementById('depense-form');
+    if (!form) return;
 
-        // Amount validation
-        const montantInput = form.querySelector('[name="montant"]');
-        if (montantInput) {
-            montantInput.addEventListener('input', (e) => {
-                const value = parseFloat(e.target.value) || 0;
-                if (value <= 0) {
-                    e.target.setCustomValidity('Le montant doit être positif');
-                } else {
-                    e.target.setCustomValidity('');
-                }
-            });
-        }
+    // Validation du montant
+    const montantInput = form.querySelector('[name="montant"]');
 
-        // Date default to today
-        const dateInput = form.querySelector('[name="date"]');
-        if (dateInput && !dateInput.value) {
-            dateInput.value = Format.date(new Date(), 'YYYY-MM-DD');
-        }
+    if (montantInput) {
+        montantInput.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value) || 0;
 
-        // New category from form
-        form.querySelector('[data-new-categorie]')?.addEventListener('click', () => {
-            Modal.show({
-                title: 'Nouvelle Catégorie',
-                url: '/depenses/categories/create?modal=1',
-                size: 'md',
-                onConfirm: (categorie) => {
-                    const select = form.querySelector('[name="categorie_id"]');
-                    const option = document.createElement('option');
-                    option.value = categorie.id;
-                    option.textContent = categorie.nom;
-                    option.selected = true;
-                    select.appendChild(option);
-                    select.dispatchEvent(new Event('change'));
-                },
-            });
+            if (value <= 0) {
+                e.target.setCustomValidity('Le montant doit être positif');
+            } else {
+                e.target.setCustomValidity('');
+            }
         });
+    }
 
-        // New mode paiement from form
-        form.querySelector('[data-new-mode-paiement]')?.addEventListener('click', () => {
-            Modal.show({
-                title: 'Nouveau Mode de Paiement',
-                url: '/parametres/modes-paiement/create?modal=1',
-                size: 'md',
-                onConfirm: (mode) => {
-                    const select = form.querySelector('[name="mode_paiement_id"]');
-                    const option = document.createElement('option');
-                    option.value = mode.id;
-                    option.textContent = mode.nom;
-                    option.selected = true;
-                    select.appendChild(option);
-                    select.dispatchEvent(new Event('change'));
-                },
-            });
+    // Date par défaut
+    const dateInput = form.querySelector('[name="date_depense"]');
+
+    if (dateInput && !dateInput.value) {
+        dateInput.value = Format.date(new Date(), 'YYYY-MM-DD');
+    }
+
+    // Création d'une nouvelle catégorie
+    form.querySelector('[data-new-categorie]')?.addEventListener('click', () => {
+        Modal.show({
+            title: 'Nouvelle Catégorie',
+            url: '/depenses/categories/create?modal=1',
+            size: 'md',
+            onConfirm: (categorie) => {
+                const select = form.querySelector('[name="categorie_id"]');
+
+                if (!select || !categorie) return;
+
+                const option = document.createElement('option');
+                option.value = categorie.id;
+                option.textContent = categorie.nom;
+                option.selected = true;
+
+                select.appendChild(option);
+                select.dispatchEvent(new Event('change'));
+            },
         });
-
-        // Receipt upload preview
-        const receiptInput = form.querySelector('[name="recu"]');
-        if (receiptInput) {
-            receiptInput.addEventListener('change', (e) => {
-                const file = e.target.files[0];
-                if (file) {
-                    this.showFilePreview(form, file);
-                }
-            });
-        }
-    },
+    });
+},
 
     /**
      * Show file preview
      */
     showFilePreview(form, file) {
-        let preview = form.querySelector('.file-preview');
-        if (!preview) {
-            preview = document.createElement('div');
-            preview.className = 'file-preview mt-2';
-            receiptInput.parentNode.appendChild(preview);
-        }
+    let preview = form.querySelector('.file-preview');
 
-        const url = URL.createObjectURL(file);
-        const isImage = file.type.startsWith('image/');
+    if (!preview) {
+        preview = document.createElement('div');
+        preview.className = 'file-preview mt-2';
 
-        preview.innerHTML = isImage
-            ? `<img src="${url}" alt="Aperçu" class="max-h-32 rounded border" />`
-            : `<a href="${url}" target="_blank" class="text-sm text-blue-600 hover:underline">${this.escapeHtml(file.name)}</a>`;
-    },
+        const fileInput = form.querySelector('input[type="file"]');
+
+        if (!fileInput) return;
+
+        fileInput.parentNode.appendChild(preview);
+    }
+
+    const url = URL.createObjectURL(file);
+    const isImage = file.type.startsWith('image/');
+
+    preview.innerHTML = isImage
+        ? `<img src="${url}" alt="Aperçu" class="max-h-32 rounded border" />`
+        : `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-sm text-blue-600 hover:underline">${this.escapeHtml(file.name)}</a>`;
+},
 
     /**
      * Initialize expense show

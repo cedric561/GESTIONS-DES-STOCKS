@@ -2,17 +2,220 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Sidebar collapsed state */
+/* =========================================
+   THÈME GLOBAL
+========================================= */
+
+:root {
+    --theme-primary: #2563eb;
+    --theme-primary-hover: #1d4ed8;
+    --theme-primary-light: #eff6ff;
+    --theme-primary-text: #ffffff;
+
+    --theme-background: #f8fafc;
+    --theme-surface: #ffffff;
+    --theme-text: #0f172a;
+    --theme-muted: #64748b;
+    --theme-border: #e2e8f0;
+}
+
+/* =========================================
+   MODE SOMBRE
+========================================= */
+
+html[data-theme-mode="dark"] {
+    --theme-background: #0f172a;
+    --theme-surface: #1e293b;
+    --theme-text: #f1f5f9;
+    --theme-muted: #94a3b8;
+    --theme-border: #334155;
+
+    color-scheme: dark;
+}
+
+html[data-theme-mode="dark"] body {
+    background-color: var(--theme-background) !important;
+    color: var(--theme-text) !important;
+}
+
+html[data-theme-mode="dark"] #main-content,
+html[data-theme-mode="dark"] main {
+    background-color: var(--theme-background);
+}
+
+html[data-theme-mode="dark"] #main-content .bg-white {
+    background-color: var(--theme-surface) !important;
+    color: var(--theme-text);
+}
+
+html[data-theme-mode="dark"] #main-content .bg-slate-50,
+html[data-theme-mode="dark"] #main-content .bg-gray-50 {
+    background-color: var(--theme-background) !important;
+}
+
+html[data-theme-mode="dark"] #main-content .text-slate-900,
+html[data-theme-mode="dark"] #main-content .text-gray-900,
+html[data-theme-mode="dark"] #main-content .text-slate-800 {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme-mode="dark"] #main-content .text-slate-500,
+html[data-theme-mode="dark"] #main-content .text-gray-500,
+html[data-theme-mode="dark"] #main-content .text-slate-600 {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme-mode="dark"] #main-content .border-slate-200,
+html[data-theme-mode="dark"] #main-content .border-gray-200 {
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme-mode="dark"] #main-content input,
+html[data-theme-mode="dark"] #main-content select,
+html[data-theme-mode="dark"] #main-content textarea {
+    background-color: var(--theme-surface);
+    color: var(--theme-text);
+    border-color: var(--theme-border);
+}
+
+html[data-theme-mode="dark"] #main-content input::placeholder,
+html[data-theme-mode="dark"] #main-content textarea::placeholder {
+    color: var(--theme-muted);
+}
+
+/* =========================================
+   MENU LATÉRAL
+========================================= */
+
 html.sidebar-collapsed #sidebar {
-    width: 5rem; /* w-20 */
+    width: 5rem;
 }
 
 html.sidebar-collapsed #main-content {
-    padding-left: 5rem; /* pl-20 */
+    padding-left: 5rem;
 }
 
-/* Transition fluide */
 #sidebar,
 #main-content {
     transition: width 0.3s ease, padding-left 0.3s ease;
+}
+
+#sidebar {
+    background-color: #0f172a;
+    color: #cbd5e1;
+    border-color: #1e293b;
+}
+
+#sidebar .sidebar-brand-icon {
+    background-color: var(--theme-primary);
+}
+
+#sidebar .sidebar-link-active {
+    background-color: var(--theme-primary);
+    color: var(--theme-primary-text);
+}
+
+#sidebar .sidebar-link-active:hover {
+    background-color: var(--theme-primary-hover);
+}
+
+#sidebar .sidebar-link:not(.sidebar-link-active):hover {
+    background-color: #1e293b;
+    color: #ffffff;
+}
+
+/* =========================================
+   BOUTONS ET ÉLÉMENTS ACTIFS
+========================================= */
+
+.btn-primary,
+button.btn-primary,
+a.btn-primary {
+    background-color: var(--theme-primary);
+    border-color: var(--theme-primary);
+    color: var(--theme-primary-text);
+}
+
+.btn-primary:hover,
+button.btn-primary:hover,
+a.btn-primary:hover {
+    background-color: var(--theme-primary-hover);
+    border-color: var(--theme-primary-hover);
+}
+
+.theme-primary {
+    color: var(--theme-primary);
+}
+
+.theme-primary-bg {
+    background-color: var(--theme-primary);
+    color: var(--theme-primary-text);
+}
+
+.theme-primary-light {
+    background-color: var(--theme-primary-light);
+    color: var(--theme-primary);
+}
+
+html[data-theme-mode="dark"] .theme-primary-light {
+    background-color: var(--theme-surface);
+    color: var(--theme-primary);
+}
+
+/* =========================================
+   SÉLECTIONS
+========================================= */
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--theme-primary);
+}
+
+html[data-theme-mode="dark"] select option {
+    background-color: var(--theme-surface);
+    color: var(--theme-text);
+}
+
+/* =========================================
+   TABLEAUX
+========================================= */
+
+html[data-theme-mode="dark"] table {
+    color: var(--theme-text);
+}
+
+html[data-theme-mode="dark"] thead {
+    background-color: var(--theme-surface);
+}
+
+html[data-theme-mode="dark"] tbody tr {
+    border-color: var(--theme-border);
+}
+
+html[data-theme-mode="dark"] tbody tr:hover {
+    background-color: #263449;
+}
+
+/* =========================================
+   BOUTONS PRINCIPAUX : COULEUR DU THÈME
+========================================= */
+
+#main-content button.bg-blue-600,
+#main-content a.bg-blue-600,
+#main-content input.bg-blue-600 {
+    background-color: var(--theme-primary) !important;
+    border-color: var(--theme-primary) !important;
+    color: #ffffff !important;
+}
+
+#main-content button.bg-blue-600:hover,
+#main-content a.bg-blue-600:hover,
+#main-content input.bg-blue-600:hover {
+    background-color: var(--theme-primary-hover) !important;
+    border-color: var(--theme-primary-hover) !important;
+}
+
+#main-content button.bg-blue-600:focus,
+#main-content a.bg-blue-600:focus {
+    --tw-ring-color: var(--theme-primary) !important;
 }

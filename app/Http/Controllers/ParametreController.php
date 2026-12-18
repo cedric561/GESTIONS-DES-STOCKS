@@ -16,7 +16,6 @@ class ParametreController extends Controller
      */
     protected function getCurrentBoutiqueId(): ?int
     {
-        // Priority: session > authenticated user > first active boutique
         if (session('boutique_id')) {
             return (int) session('boutique_id');
         }
@@ -37,6 +36,34 @@ class ParametreController extends Controller
     }
 
     /**
+     * Display appearance settings.
+     */
+    public function apparence()
+    {
+        $user = auth()->user();
+
+        return view('parametres.apparence', compact('user'));
+    }
+
+    /**
+     * Update appearance settings.
+     */
+    public function updateApparence(Request $request)
+    {
+        $validated = $request->validate([
+            'theme_color' => 'required|in:blue,green,violet,red,orange,gray,turquoise',
+            'theme_mode' => 'required|in:light,dark',
+        ]);
+
+        $request->user()->update($validated);
+
+        return back()->with(
+            'success',
+            'Vos préférences d’apparence ont été enregistrées.'
+        );
+    }
+
+    /**
      * General settings.
      */
     public function general()
@@ -53,18 +80,12 @@ class ParametreController extends Controller
     }
 
     /**
-     * Enterprise settings.
-     */
-
-
-  
-
-    /**
      * Boutique settings.
      */
     public function boutique()
     {
         $boutiques = Boutique::where('statut', 'actif')->get();
+
         return view('parametres.boutique', compact('boutiques'));
     }
 
@@ -82,7 +103,9 @@ class ParametreController extends Controller
     public function tva()
     {
         $boutiqueId = $this->getCurrentBoutiqueId();
+
         $tvas = Tva::where('boutique_id', $boutiqueId)->get();
+
         return view('parametres.tva', compact('tvas'));
     }
 
@@ -110,7 +133,8 @@ class ParametreController extends Controller
         $boutiqueId = $this->getCurrentBoutiqueId();
 
         if (!$boutiqueId) {
-            return back()->with('error', 'Aucune boutique active trouvée.')->withInput();
+            return back()->with('error', 'Aucune boutique active trouvée.')
+                ->withInput();
         }
 
         $validated = $request->validate([
@@ -128,7 +152,6 @@ class ParametreController extends Controller
             'est_defaut_achat' => 'boolean',
         ]);
 
-        // Handle exclusive defaults: only one default per type per boutique
         if ($validated['est_defaut_vente'] ?? false) {
             Tva::where('boutique_id', $boutiqueId)
                 ->where('est_defaut_vente', true)
@@ -141,7 +164,6 @@ class ParametreController extends Controller
                 ->update(['est_defaut_achat' => false]);
         }
 
-        // Ensure boutique_id is set
         $validated['boutique_id'] = $boutiqueId;
         $validated['actif'] = $validated['actif'] ?? true;
         $validated['est_defaut_vente'] = $validated['est_defaut_vente'] ?? false;
@@ -158,8 +180,8 @@ class ParametreController extends Controller
      */
     public function editTva(Tva $tva)
     {
-        // Verify the TVA belongs to the current boutique
         $boutiqueId = $this->getCurrentBoutiqueId();
+
         if ($boutiqueId && $tva->boutique_id !== $boutiqueId) {
             abort(404);
         }
@@ -174,7 +196,6 @@ class ParametreController extends Controller
     {
         $boutiqueId = $this->getCurrentBoutiqueId();
 
-        // Verify the TVA belongs to the current boutique
         if ($boutiqueId && $tva->boutique_id !== $boutiqueId) {
             abort(404);
         }
@@ -184,7 +205,9 @@ class ParametreController extends Controller
                 'required',
                 'string',
                 'max:20',
-                Rule::unique('tvas')->where('boutique_id', $tva->boutique_id)->ignore($tva->id),
+                Rule::unique('tvas')
+                    ->where('boutique_id', $tva->boutique_id)
+                    ->ignore($tva->id),
             ],
             'libelle' => 'required|string|max:100',
             'taux' => 'required|numeric|min:0|max:100',
@@ -194,7 +217,6 @@ class ParametreController extends Controller
             'est_defaut_achat' => 'boolean',
         ]);
 
-        // Handle exclusive defaults: only one default per type per boutique
         if (($validated['est_defaut_vente'] ?? false) && !$tva->est_defaut_vente) {
             Tva::where('boutique_id', $tva->boutique_id)
                 ->where('est_defaut_vente', true)
@@ -226,12 +248,12 @@ class ParametreController extends Controller
     {
         $boutiqueId = $this->getCurrentBoutiqueId();
 
-        // Verify the TVA belongs to the current boutique
         if ($boutiqueId && $tva->boutique_id !== $boutiqueId) {
             abort(404);
         }
 
         $tva->delete();
+
         return redirect()->route('parametres.tva')
             ->with('success', 'Taux de TVA supprimé.');
     }
@@ -257,13 +279,15 @@ class ParametreController extends Controller
      */
     public function sauvegarde()
     {
-        $sauvegardes = []; // TODO: list backup files
+        $sauvegardes = [];
+
         $config = [
             'sauvegarde_auto_frequence' => config('app.sauvegarde_auto_frequence', 'none'),
             'sauvegarde_auto_heure' => config('app.sauvegarde_auto_heure', '02:00'),
             'sauvegarde_auto_retention' => config('app.sauvegarde_auto_retention', 30),
             'sauvegarde_auto_compresser' => config('app.sauvegarde_auto_compresser', true),
         ];
+
         return view('parametres.sauvegarde', compact('sauvegardes', 'config'));
     }
 
@@ -314,6 +338,7 @@ class ParametreController extends Controller
     {
         $logs = new LengthAwarePaginator([], 0, 25);
         $users = User::all();
+
         return view('parametres.logs', compact('logs', 'users'));
     }
 
@@ -338,6 +363,8 @@ class ParametreController extends Controller
      */
     public function logDetails($log)
     {
-        return response()->json(['message' => 'Details not implemented']);
+        return response()->json([
+            'message' => 'Details not implemented',
+        ]);
     }
 }

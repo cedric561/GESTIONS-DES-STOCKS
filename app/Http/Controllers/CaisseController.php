@@ -7,6 +7,7 @@ use App\Models\Caisse;
 use App\Models\CaisseSession;
 use App\Models\Vente;
 use App\Models\Depense;
+use App\Models\MouvementCaisse;
 use App\Models\PaiementVente;
 
 class CaisseController extends Controller
@@ -14,18 +15,175 @@ class CaisseController extends Controller
     /**
      * Display a listing of caisses.
      */
+
+/**
+ * Tableau de bord de la caisse.
+ */
     public function index(Request $request)
     {
-        $caisses = Caisse::query()
-            ->with(['boutique', 'sessionActuelle'])
-            ->when($request->boutique_id, fn($q) => $q->where('boutique_id', $request->boutique_id))
-            ->when($request->actif !== null, fn($q) => $q->where('actif', $request->actif))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+        $boutiqueId = session('boutique_id');
 
-        return view('caisse.index', compact('caisses'));
+
+        // Récupérer les caisses actives de la boutique.
+        $caisses = Caisse::query()
+            ->with(['boutique', 'sessionActuelle.utilisateur'])
+            ->where('boutique_id', $boutiqueId)
+            ->where('actif', true)
+            ->latest()
+            ->get();
+
+        // Récupérer la dernière session ouverte de la boutique.
+        $session = CaisseSession::query()
+            ->with(['caisse', 'utilisateur'])
+            ->where('statut', 'ouverte')
+            ->whereHas('caisse', function ($query) use ($boutiqueId) {
+                $query->where('boutique_id', $boutiqueId);
+            })
+            ->latest('date_ouverture')
+            ->first();
+
+        // Valeurs par défaut.
+        $montantOuverture = 0;
+        $totalEncaissements = 0;
+        $totalDecaissements = 0;
+        $montantTheorique = 0;
+        $nombreEncaissements = 0;
+        $nombreDecaissements = 0;
+
+        $mouvements = collect();
+        $historique = collect();
+
+        if ($session) {
+
+            // 1. Récupérer les paiements des ventes.
+            $paiements = PaiementVente::query()
+                ->with(['vente', 'utilisateur'])
+                ->where('caisse_session_id', $session->id)
+                ->orderByDesc('date_paiement')
+                ->get();
+
+            // 2. Récupérer les dépenses validées.
+            $depenses = Depense::query()
+                ->with('utilisateur')
+                ->where('caisse_session_id', $session->id)
+                ->where('statut', 'validee')
+                ->orderByDesc('date_depense')
+                ->get();
+
+            // 3. Récupérer les dépôts et retraits manuels.
+            $mouvementsManuels = MouvementCaisse::query()
+                ->with('user')
+                ->where('caisse_session_id', $session->id)
+                ->orderByDesc('date_mouvement')
+                ->get();
+
+            // 4. Calculer les totaux.
+            $montantOuverture = (float) $session->montant_ouverture;
+
+            $totalPaiements = (float) $paiements->sum('montant');
+            $totalDepenses = (float) $depenses->sum('montant');
+
+            $totalDepots = (float) $mouvementsManuels
+                ->where('type', 'depot')
+                ->sum('montant');
+
+            $totalRetraits = (float) $mouvementsManuels
+                ->where('type', 'retrait')
+                ->sum('montant');
+
+            // Total des entrées.
+            $totalEncaissements = $totalPaiements + $totalDepots;
+
+            // Total des sorties.
+            $totalDecaissements = $totalDepenses + $totalRetraits;
+
+            $nombreEncaissements = $paiements->count()
+                + $mouvementsManuels->where('type', 'depot')->count();
+
+            $nombreDecaissements = $depenses->count()
+                + $mouvementsManuels->where('type', 'retrait')->count();
+
+            // 5. Calculer le solde théorique.
+            $montantTheorique = $montantOuverture
+                + $totalEncaissements
+                - $totalDecaissements;
+
+            // 6. Transformer les paiements en mouvements affichables.
+            $mouvementsPaiements = $paiements->map(function ($paiement) {
+                return [
+                    'date' => $paiement->date_paiement,
+                    'type' => 'Encaissement',
+                    'mode_paiement' => $paiement->mode,
+                    'libelle' => 'Paiement vente #' . ($paiement->vente?->numero ?? 'N/A'),
+                    'reference' => $paiement->reference,
+                    'montant' => (float) $paiement->montant,
+                    'utilisateur' => $paiement->utilisateur?->name ?? 'N/A',
+                ];
+            });
+
+            // 7. Transformer les dépenses en mouvements affichables.
+            $mouvementsDepenses = $depenses->map(function ($depense) {
+                return [
+                    'date' => $depense->date_depense,
+                    'type' => 'Décaissement',
+                    'mode_paiement' => $depense->mode_paiement,
+                    'libelle' => $depense->libelle,
+                    'reference' => $depense->reference,
+                    'montant' => -(float) $depense->montant,
+                    'utilisateur' => $depense->utilisateur?->name ?? 'N/A',
+                ];
+            });
+
+            // 8. Transformer les dépôts et retraits manuels.
+            $mouvementsManuelsFormates = $mouvementsManuels->map(function ($mouvement) {
+                $estDepot = $mouvement->type === 'depot';
+
+                return [
+                    'date' => $mouvement->date_mouvement,
+                    'type' => $estDepot ? 'Dépôt' : 'Retrait',
+                    'mode_paiement' => 'Manuel',
+                    'libelle' => $mouvement->libelle,
+                    'reference' => $mouvement->reference,
+                    'montant' => $estDepot
+                        ? (float) $mouvement->montant
+                        : -(float) $mouvement->montant,
+                    'utilisateur' => $mouvement->user?->name ?? 'N/A',
+                ];
+            });
+
+            // 9. Regrouper et trier tous les mouvements.
+            $mouvements = $mouvementsPaiements
+                ->merge($mouvementsDepenses)
+                ->merge($mouvementsManuelsFormates)
+                ->sortByDesc('date')
+                ->values();
+        }
+
+        // Historique des dernières sessions.
+        $historique = CaisseSession::query()
+            ->with(['caisse', 'utilisateur'])
+            ->whereHas('caisse', function ($query) use ($boutiqueId) {
+                $query->where('boutique_id', $boutiqueId);
+            })
+            ->latest('date_ouverture')
+            ->limit(10)
+            ->get();
+
+        return view('caisse.index', compact(
+            'caisses',
+            'session',
+            'montantOuverture',
+            'totalEncaissements',
+            'totalDecaissements',
+            'montantTheorique',
+            'nombreEncaissements',
+            'nombreDecaissements',
+            'mouvements',
+            'historique'
+        ));
     }
+
+
 
     /**
      * Show the form for creating a new caisse.
@@ -35,25 +193,50 @@ class CaisseController extends Controller
         return view('caisse.create');
     }
 
-    /**
-     * Store a newly created caisse.
-     */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'boutique_id' => 'required|exists:boutiques,id',
-            'nom' => 'required|string|max:255',
-            'code' => 'nullable|string|max:50',
-            'type' => 'required|in:principale,secondaire,mobile',
-            'solde_initial' => 'nullable|numeric|min:0',
-            'devise' => 'required|string|size:3',
-            'actif' => 'boolean',
-        ]);
+   public function store(Request $request)
+{
+    // Récupérer la boutique actuellement sélectionnée.
+    $boutiqueId = session('boutique_id');
 
-        Caisse::create($validated);
-
-        return redirect()->route('caisse.index')->with('success', 'Caisse créée avec succès.');
+    // Vérifier qu'une boutique est bien sélectionnée.
+    if (!$boutiqueId) {
+        return redirect()->route('caisse.index')
+            ->with('error', 'Veuillez sélectionner une boutique avant de créer une caisse.');
     }
+
+    // Vérifier que la boutique existe et qu'elle est active.
+    $boutiqueExiste = \App\Models\Boutique::where('id', $boutiqueId)
+        ->where('statut', 'actif')
+        ->exists();
+
+    if (!$boutiqueExiste) {
+        return redirect()->route('caisse.index')
+            ->with('error', 'La boutique sélectionnée est introuvable ou inactive.');
+    }
+
+    // Valider uniquement les informations de la caisse.
+    $validated = $request->validate([
+        'nom' => 'required|string|max:255',
+        'code' => 'nullable|string|max:50',
+        'type' => 'required|in:principale,secondaire,mobile',
+        'solde_initial' => 'nullable|numeric|min:0',
+        'devise' => 'required|string|size:3',
+        'actif' => 'nullable|boolean',
+    ]);
+
+    // Associer automatiquement la caisse à la boutique active.
+    $validated['boutique_id'] = $boutiqueId;
+
+    // Définir les valeurs par défaut.
+    $validated['solde_initial'] = $validated['solde_initial'] ?? 0;
+    $validated['actif'] = $request->boolean('actif');
+
+    // Créer la caisse.
+    Caisse::create($validated);
+
+    return redirect()->route('caisse.index')
+        ->with('success', 'Caisse créée avec succès.');
+}
 
     /**
      * Display the specified caisse.
@@ -209,226 +392,242 @@ class CaisseController extends Controller
      * Works with the currently active session (no caisse parameter in route).
      */
     public function mouvements(Request $request)
-    {
-        // Get the active session for the current boutique
-        $session = CaisseSession::where('statut', 'ouverte')
-            ->whereHas('caisse', function ($q) {
-                $q->where('boutique_id', session('boutique_id'));
-            })
-            ->first();
+{
+    // Récupérer la session ouverte de la boutique active
+    $session = CaisseSession::where('statut', 'ouverte')
+        ->whereHas('caisse', function ($q) {
+            $q->where('boutique_id', session('boutique_id'));
+        })
+        ->latest('date_ouverture')
+        ->first();
 
-        $caisse = $session ? $session->caisse : null;
+    $caisse = $session ? $session->caisse : null;
 
-        $mouvements = collect();
-        if ($session) {
-            $ventes = Vente::where('caisse_session_id', $session->id)
-                ->where('statut', 'validee')
-                ->with('client')
-                ->get()
-                ->map(function ($v) {
-                    return [
-                        'date' => $v->date_vente,
-                        'type' => 'Vente',
-                        'mode_paiement' => $v->mode_paiement,
-                        'libelle' => 'Vente #' . $v->numero,
-                        'reference' => $v->numero,
-                        'montant' => $v->total_ttc,
-                        'utilisateur' => $v->user?->name ?? 'N/A',
-                    ];
-                });
+    $mouvements = collect();
 
-            $paiements = PaiementVente::where('caisse_session_id', $session->id)
-                ->with('vente')
-                ->get()
-                ->map(function ($p) {
-                    return [
-                        'date' => $p->date_paiement,
-                        'type' => 'Paiement',
-                        'mode_paiement' => $p->mode,
-                        'libelle' => 'Paiement vente #' . ($p->vente->numero ?? 'N/A'),
-                        'reference' => $p->reference,
-                        'montant' => $p->montant,
-                        'utilisateur' => $p->user->name ?? 'N/A',
-                    ];
-                });
+    if ($session) {
 
-            $depenses = Depense::where('caisse_session_id', $session->id)
-                ->where('statut', 'validee')
-                ->get()
-                ->map(function ($d) {
-                    return [
-                        'date' => $d->date_depense,
-                        'type' => 'Dépense',
-                        'mode_paiement' => $d->mode_paiement,
-                        'libelle' => $d->libelle,
-                        'reference' => $d->reference,
-                        'montant' => -$d->montant,
-                        'utilisateur' => $d->user->name ?? 'N/A',
-                    ];
-                });
+        // Récupérer uniquement les paiements réellement encaissés
+        $paiements = PaiementVente::where('caisse_session_id', $session->id)
+            ->with(['vente', 'utilisateur'])
+            ->get()
+            ->map(function ($p) {
+                return [
+                    'date' => $p->date_paiement,
+                    'type' => 'Paiement',
+                    'mode_paiement' => $p->mode,
+                    'libelle' => 'Paiement vente #' . ($p->vente->numero ?? 'N/A'),
+                    'reference' => $p->reference,
+                    'montant' => $p->montant,
+                    'utilisateur' => $p->utilisateur?->name ?? 'N/A',
+                ];
+            });
 
-            $mouvements = $ventes->merge($paiements)->merge($depenses)->sortBy('date');
-        }
+        // Récupérer les dépenses validées
+        $depenses = Depense::where('caisse_session_id', $session->id)
+            ->where('statut', 'validee')
+            ->with('user')
+            ->get()
+            ->map(function ($d) {
+                return [
+                    'date' => $d->date_depense,
+                    'type' => 'Dépense',
+                    'mode_paiement' => $d->mode_paiement,
+                    'libelle' => $d->libelle,
+                    'reference' => $d->reference,
+                    'montant' => -$d->montant,
+                    'utilisateur' => $d->user?->name ?? 'N/A',
+                ];
+            });
 
-        return view('caisse.mouvements', compact('caisse', 'session', 'mouvements'));
+        // Fusionner et trier les mouvements chronologiquement
+        $mouvements = $paiements
+            ->merge($depenses)
+            ->sortBy('date')
+            ->values();
     }
+
+    return view('caisse.mouvements', compact(
+        'caisse',
+        'session',
+        'mouvements'
+    ));
+}
 
     /**
      * Daily cash register report.
      */
     public function rapportJournalier(Request $request)
-    {
-        $date = $request->date ? \Carbon\Carbon::parse($request->date) : now();
+{
+    $date = $request->date
+        ? \Carbon\Carbon::parse($request->date)
+        : now();
 
-        $caisses = Caisse::with(['boutique', 'sessions' => function ($q) use ($date) {
+    $caisses = Caisse::with([
+        'boutique',
+        'sessions' => function ($q) use ($date) {
             $q->whereDate('date_ouverture', $date);
-        }])->where('boutique_id', session('boutique_id'))->get();
-
-        // Select the caisse to display (first one or selected via query param)
-        $selectedCaisseId = $request->caisse_id;
-        $caisse = null;
-        $session = null;
-        $totalEncaissements = 0;
-        $totalDecaissements = 0;
-        $montantTheorique = 0;
-        $ecart = 0;
-        $detailParMode = [];
-        $detailParType = [];
-        $mouvements = collect();
-
-        if ($selectedCaisseId) {
-            $caisse = Caisse::where('boutique_id', session('boutique_id'))
-                ->find($selectedCaisseId);
-        } elseif ($caisses->count() > 0) {
-            $caisse = $caisses->first();
         }
+    ])
+        ->where('boutique_id', session('boutique_id'))
+        ->get();
 
-        if ($caisse) {
-            $session = $caisse->sessions->first(); // Only one per date due to query
+    $selectedCaisseId = $request->caisse_id;
 
-            if ($session) {
-                $ventes = Vente::where('caisse_session_id', $session->id)
-                    ->where('statut', 'validee')
-                    ->with('client')
-                    ->get();
+    $caisse = null;
+    $session = null;
 
-                $paiements = PaiementVente::where('caisse_session_id', $session->id)
-                    ->with('vente')
-                    ->get();
+    $totalEncaissements = 0;
+    $totalDecaissements = 0;
+    $montantTheorique = 0;
+    $ecart = 0;
 
-                $depenses = Depense::where('caisse_session_id', $session->id)
-                    ->where('statut', 'validee')
-                    ->get();
+    $detailParMode = [];
+    $detailParType = [];
+    $mouvements = collect();
 
-                $mouvements = collect();
-                $totalEncaissements = 0;
-                $totalDecaissements = 0;
-                $detailParMode = [];
-                $detailParType = [];
-
-                // Process ventes
-                foreach ($ventes as $v) {
-                    $montant = $v->total_ttc;
-                    $mouvements->push([
-                        'date' => $v->date_vente,
-                        'type' => 'Vente',
-                        'mode_paiement' => $v->mode_paiement,
-                        'libelle' => 'Vente #' . $v->numero,
-                        'reference' => $v->numero,
-                        'montant' => $montant,
-                        'utilisateur' => $v->user?->name ?? 'N/A',
-                    ]);
-                    $totalEncaissements += $montant;
-
-                    // Par mode
-                    $mode = $v->mode_paiement;
-                    if (!isset($detailParMode[$mode])) {
-                        $detailParMode[$mode] = ['encaissements' => 0, 'decaissements' => 0, 'net' => 0];
-                    }
-                    $detailParMode[$mode]['encaissements'] += $montant;
-                    $detailParMode[$mode]['net'] += $montant;
-
-                    // Par type
-                    $type = 'Vente';
-                    if (!isset($detailParType[$type])) {
-                        $detailParType[$type] = ['count' => 0, 'montant' => 0];
-                    }
-                    $detailParType[$type]['count']++;
-                    $detailParType[$type]['montant'] += $montant;
-                }
-
-                // Process paiements
-                foreach ($paiements as $p) {
-                    $montant = $p->montant;
-                    $mouvements->push([
-                        'date' => $p->date_paiement,
-                        'type' => 'Paiement',
-                        'mode_paiement' => $p->mode,
-                        'libelle' => 'Paiement vente #' . ($p->vente->numero ?? 'N/A'),
-                        'reference' => $p->reference,
-                        'montant' => $montant,
-                        'utilisateur' => $p->user->name ?? 'N/A',
-                    ]);
-                    $totalEncaissements += $montant;
-
-                    // Par mode
-                    $mode = $p->mode;
-                    if (!isset($detailParMode[$mode])) {
-                        $detailParMode[$mode] = ['encaissements' => 0, 'decaissements' => 0, 'net' => 0];
-                    }
-                    $detailParMode[$mode]['encaissements'] += $montant;
-                    $detailParMode[$mode]['net'] += $montant;
-
-                    // Par type
-                    $type = 'Paiement';
-                    if (!isset($detailParType[$type])) {
-                        $detailParType[$type] = ['count' => 0, 'montant' => 0];
-                    }
-                    $detailParType[$type]['count']++;
-                    $detailParType[$type]['montant'] += $montant;
-                }
-
-                // Process depenses
-                foreach ($depenses as $d) {
-                    $montant = -$d->montant;
-                    $mouvements->push([
-                        'date' => $d->date_depense,
-                        'type' => 'Dépense',
-                        'mode_paiement' => $d->mode_paiement,
-                        'libelle' => $d->libelle,
-                        'reference' => $d->reference,
-                        'montant' => $montant,
-                        'utilisateur' => $d->user->name ?? 'N/A',
-                    ]);
-                    $totalDecaissements += $d->montant;
-
-                    // Par mode
-                    $mode = $d->mode_paiement;
-                    if (!isset($detailParMode[$mode])) {
-                        $detailParMode[$mode] = ['encaissements' => 0, 'decaissements' => 0, 'net' => 0];
-                    }
-                    $detailParMode[$mode]['decaissements'] += $d->montant;
-                    $detailParMode[$mode]['net'] += $montant;
-
-                    // Par type
-                    $type = 'Dépense';
-                    if (!isset($detailParType[$type])) {
-                        $detailParType[$type] = ['count' => 0, 'montant' => 0];
-                    }
-                    $detailParType[$type]['count']++;
-                    $detailParType[$type]['montant'] += $montant;
-                }
-
-                $mouvements = $mouvements->sortBy('date');
-                $montantTheorique = $session->montant_ouverture + $totalEncaissements - $totalDecaissements;
-                $ecart = $session->montant_fermeture !== null ? $session->montant_fermeture - $montantTheorique : 0;
-            }
-        }
-
-        return view('caisse.rapport-journalier', compact('caisses', 'date', 'caisse', 'session',
-            'totalEncaissements', 'totalDecaissements', 'montantTheorique', 'ecart',
-            'detailParMode', 'detailParType', 'mouvements'));
+    if ($selectedCaisseId) {
+        $caisse = Caisse::where('boutique_id', session('boutique_id'))
+            ->find($selectedCaisseId);
+    } elseif ($caisses->count() > 0) {
+        $caisse = $caisses->first();
     }
+
+    if ($caisse) {
+        $session = $caisse->sessions->first();
+
+        if ($session) {
+
+            // Récupérer les paiements réellement encaissés
+            $paiements = PaiementVente::where(
+                'caisse_session_id',
+                $session->id
+            )
+                ->with(['vente', 'utilisateur'])
+                ->get();
+
+            // Récupérer les dépenses validées
+            $depenses = Depense::where('caisse_session_id', $session->id)
+                ->where('statut', 'validee')
+                ->with('user')
+                ->get();
+
+            // Traiter les paiements
+            foreach ($paiements as $p) {
+                $montant = (float) $p->montant;
+
+                $mouvements->push([
+                    'date' => $p->date_paiement,
+                    'type' => 'Paiement',
+                    'mode_paiement' => $p->mode,
+                    'libelle' => 'Paiement vente #' . ($p->vente->numero ?? 'N/A'),
+                    'reference' => $p->reference,
+                    'montant' => $montant,
+                    'utilisateur' => $p->utilisateur?->name ?? 'N/A',
+                ]);
+
+                $totalEncaissements += $montant;
+
+                $mode = $p->mode ?? 'Non précisé';
+
+                if (!isset($detailParMode[$mode])) {
+                    $detailParMode[$mode] = [
+                        'encaissements' => 0,
+                        'decaissements' => 0,
+                        'net' => 0,
+                    ];
+                }
+
+                $detailParMode[$mode]['encaissements'] += $montant;
+                $detailParMode[$mode]['net'] += $montant;
+
+                $type = 'Paiement';
+
+                if (!isset($detailParType[$type])) {
+                    $detailParType[$type] = [
+                        'count' => 0,
+                        'montant' => 0,
+                    ];
+                }
+
+                $detailParType[$type]['count']++;
+                $detailParType[$type]['montant'] += $montant;
+            }
+
+            // Traiter les dépenses
+            foreach ($depenses as $d) {
+                $montant = (float) $d->montant;
+                $montantNegatif = -$montant;
+
+                $mouvements->push([
+                    'date' => $d->date_depense,
+                    'type' => 'Dépense',
+                    'mode_paiement' => $d->mode_paiement,
+                    'libelle' => $d->libelle,
+                    'reference' => $d->reference,
+                    'montant' => $montantNegatif,
+                    'utilisateur' => $d->user?->name ?? 'N/A',
+                ]);
+
+                $totalDecaissements += $montant;
+
+                $mode = $d->mode_paiement ?? 'Non précisé';
+
+                if (!isset($detailParMode[$mode])) {
+                    $detailParMode[$mode] = [
+                        'encaissements' => 0,
+                        'decaissements' => 0,
+                        'net' => 0,
+                    ];
+                }
+
+                $detailParMode[$mode]['decaissements'] += $montant;
+                $detailParMode[$mode]['net'] += $montantNegatif;
+
+                $type = 'Dépense';
+
+                if (!isset($detailParType[$type])) {
+                    $detailParType[$type] = [
+                        'count' => 0,
+                        'montant' => 0,
+                    ];
+                }
+
+                $detailParType[$type]['count']++;
+                $detailParType[$type]['montant'] += $montantNegatif;
+            }
+
+            // Trier les mouvements par date
+            $mouvements = $mouvements
+                ->sortBy('date')
+                ->values();
+
+            // Calculer le solde théorique
+            $montantTheorique = (float) $session->montant_ouverture
+                + $totalEncaissements
+                - $totalDecaissements;
+
+            // Calculer l'écart après fermeture
+            $ecart = $session->montant_fermeture !== null
+                ? (float) $session->montant_fermeture - $montantTheorique
+                : 0;
+        }
+    }
+
+    return view('caisse.rapport-journalier', compact(
+        'caisses',
+        'date',
+        'caisse',
+        'session',
+        'totalEncaissements',
+        'totalDecaissements',
+        'montantTheorique',
+        'ecart',
+        'detailParMode',
+        'detailParType',
+        'mouvements'
+    ));
+}
 
     /**
      * Create movement (income/expense).

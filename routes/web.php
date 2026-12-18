@@ -8,7 +8,6 @@ use App\Http\Controllers\ClientController;
 use App\Http\Controllers\CreditClientController;
 use App\Http\Controllers\CreditFournisseurController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\DepenseCategorieController;
 use App\Http\Controllers\DepenseController;
 use App\Http\Controllers\FournisseurController;
 use App\Http\Controllers\ModePaiementController;
@@ -117,6 +116,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('caisse')->name('caisse.')->group(function () {
         Route::get('/', [CaisseController::class, 'index'])->name('index');
         Route::get('/rapport-journalier', [CaisseController::class, 'rapportJournalier'])->name('rapport-journalier');
+                // Gestion des caisses
+        Route::get('/create', [CaisseController::class, 'create'])->name('create');
+        Route::post('/', [CaisseController::class, 'store'])->name('store');
 
         // Mouvements
         Route::get('/sessions', [SessionCaisseController::class, 'index'])->name('sessions.index');
@@ -143,14 +145,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // DÉPENSES
     // ============================================
     Route::prefix('depenses')->name('depenses.')->group(function () {
-        // Catégories (avant /{depense})
-        Route::get('/categories', [DepenseCategorieController::class, 'index'])->name('categories.index');
-        Route::get('/categories/create', [DepenseCategorieController::class, 'create'])->name('categories.create');
-        Route::post('/categories', [DepenseCategorieController::class, 'store'])->name('categories.store');
-        Route::get('/categories/{categorie}', [DepenseCategorieController::class, 'show'])->name('categories.show');
-        Route::get('/categories/{categorie}/edit', [DepenseCategorieController::class, 'edit'])->name('categories.edit');
-        Route::put('/categories/{categorie}', [DepenseCategorieController::class, 'update'])->name('categories.update');
-        Route::delete('/categories/{categorie}', [DepenseCategorieController::class, 'destroy'])->name('categories.destroy');
 
         // Dépenses
         Route::get('/', [DepenseController::class, 'index'])->name('index');
@@ -281,6 +275,8 @@ Route::prefix('credits-client')->name('credits-client.')->group(function () {
         Route::get('/', [RapportController::class, 'index'])->name('index');
         Route::get('/ventes', [RapportController::class, 'ventes'])->name('ventes');
         Route::get('/stock', [RapportController::class, 'stock'])->name('stock');
+        Route::get('/stock/pdf', [RapportController::class, 'exportStockPdf'])
+    ->name('stock.pdf');
         Route::get('/caisse', [RapportController::class, 'caisse'])->name('caisse');
         Route::get('/depenses', [RapportController::class, 'depenses'])->name('depenses');
         Route::get('/credits-client', [RapportController::class, 'creditsClient'])->name('credits-client');
@@ -300,6 +296,11 @@ Route::prefix('credits-client')->name('credits-client.')->group(function () {
     // ============================================
     Route::prefix('parametres')->name('parametres.')->group(function () {
         Route::get('/', [ParametreController::class, 'index'])->name('index');
+        Route::get('/apparence', [ParametreController::class, 'apparence'])
+        ->name('apparence');
+
+        Route::put('/apparence', [ParametreController::class, 'updateApparence'])
+        ->name('apparence.update');
 
         // Configuration
         Route::get('/general', [ParametreController::class, 'general'])->name('general');
